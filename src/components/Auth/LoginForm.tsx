@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import AuthMessage from "@/components/Auth/AuthMessage";
 import PrimaryButton from "../UI/PrimaryButton";
 import Checkbox from "./Checkbox";
@@ -12,7 +12,7 @@ const Login = () => {
   const [error, setError] = useState<string>("");
   const router = useRouter();
 
-  const handleSignIn = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSignIn = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const email = (form.elements.namedItem("email") as HTMLInputElement).value;

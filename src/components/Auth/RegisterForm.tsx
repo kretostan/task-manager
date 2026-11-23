@@ -1,7 +1,7 @@
 "use client";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import AuthMessage from "@/components/Auth/AuthMessage";
 import PrimaryButton from "../UI/PrimaryButton";
 import Checkbox from "./Checkbox";
@@ -11,7 +11,7 @@ const Form = () => {
   const [isValid, setIsValid] = useState<string | null>(null);
   const router = useRouter();
 
-  const handleSignUp = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSignUp = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.target as HTMLFormElement;
     const formData = new FormData(form);
@@ -19,6 +19,7 @@ const Form = () => {
     try {
       const response = await axios.post("/api/auth/register", jsonData);
       if (response.status === 201) {
+        form.reset();
         router.push("/dashboard");
       }
     } catch (error) {

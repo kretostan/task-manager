@@ -2,7 +2,7 @@
 import axios from "axios";
 import { useSession } from "next-auth/react";
 import {
-  type FormEvent,
+  type SubmitEvent,
   useCallback,
   useEffect,
   useRef,
@@ -55,7 +55,7 @@ const Modal = ({ open, onClose, task, isEdit }: ModalProps) => {
     ref.close();
   }, []);
 
-  const handleSubmitTask = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmitTask = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.target as HTMLFormElement;
     const formData = new FormData(form);
