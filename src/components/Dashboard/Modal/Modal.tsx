@@ -1,6 +1,6 @@
 "use client";
 import axios from "axios";
-import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import {
   type SubmitEvent,
   useCallback,
@@ -9,9 +9,11 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { z } from "zod";
 import ModalButtons from "@/components/Dashboard/Modal/ModalButtons";
 import ModalForm from "@/components/Dashboard/Modal/ModalForm";
 import ModalHeader from "@/components/Dashboard/Modal/ModalHeader";
+import { type CreateTaskDto, createTaskSchema } from "@/dto/task";
 import type { ITask } from "@/types/common";
 
 type ModalProps = {
@@ -21,24 +23,29 @@ type ModalProps = {
   isEdit: boolean;
 };
 
+const createDefaultTask = (): ITask => ({
+  title: "",
+  description: "",
+  priority: "Low",
+  dueDate: new Date().toLocaleDateString("en-CA"),
+  dueTime: "18:00",
+  _id: "",
+});
+
 const Modal = ({ open, onClose, task, isEdit }: ModalProps) => {
+  const router = useRouter();
   const [modalContainer, setModalContainer] = useState<HTMLElement | null>(
     null,
   );
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const { data: session } = useSession();
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<keyof CreateTaskDto, string[]>>
+  >({});
+  const [saveError, setSaveError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const [newTask, setNewTask] = useState<ITask>(
-    task
-      ? task
-      : {
-          title: "",
-          description: "",
-          priority: "Low",
-          dueDate: new Date().toLocaleDateString("en-CA"),
-          dueTime: "18:00",
-          _id: "",
-        },
+    () => task ?? createDefaultTask(),
   );
 
   useEffect(() => {
@@ -48,50 +55,69 @@ const Modal = ({ open, onClose, task, isEdit }: ModalProps) => {
 
   const handleCloseModal = useCallback((ref: HTMLDialogElement) => {
     formRef.current?.reset();
-    setNewTask((prevTask) => {
-      return { ...prevTask, dueDate: "", dueTime: "", priority: "" };
-    });
-    document.body.style.overflow = "";
     ref.close();
   }, []);
 
   const handleSubmitTask = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSaving) return;
+    setSaveError("");
     const form = event.target as HTMLFormElement;
     const formData = new FormData(form);
     const jsonData = Object.fromEntries(formData.entries());
     const data = {
       ...jsonData,
-      email: session?.user?.email,
       priority: newTask.priority,
     };
+    const result = createTaskSchema.safeParse(data);
+    if (!result.success) {
+      setFieldErrors(z.flattenError(result.error).fieldErrors);
+      return;
+    }
+    setFieldErrors({});
+    setIsSaving(true);
     try {
       if (isEdit) {
-        const response = await axios.patch(`/api/task/${task?._id}`, data);
+        const response = await axios.patch(
+          `/api/tasks/${task?._id}`,
+          result.data,
+        );
         if (response.status === 200 && dialogRef.current) {
           handleCloseModal(dialogRef.current);
-          window.location.reload();
+          router.refresh();
         }
       } else {
-        const response = await axios.post("/api/task/create", data);
+        const response = await axios.post("/api/tasks", result.data);
         if (response.status === 201 && dialogRef.current) {
           handleCloseModal(dialogRef.current);
-          window.location.reload();
+          router.refresh();
         }
       }
     } catch {
-      console.error("Error while creating task");
+      setSaveError("Could not save the task. Please try again.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
   useEffect(() => {
+    if (!modalContainer) return;
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
+    if (open) {
+      if (!dialog.open) {
+        setNewTask(task ? { ...task } : createDefaultTask());
+        setFieldErrors({});
+        setSaveError("");
+        dialog.showModal();
+      }
+      const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
-    } else if (!open && dialog.open) handleCloseModal(dialog);
-  }, [open, handleCloseModal]);
+      return () => {
+        document.body.style.overflow = previousOverflow;
+      };
+    }
+  }, [open, task, modalContainer]);
 
   if (!open) return null;
   if (!modalContainer) return null;
@@ -109,12 +135,27 @@ const Modal = ({ open, onClose, task, isEdit }: ModalProps) => {
           closeModal={handleCloseModal}
           isEdit={isEdit}
         />
-        <form ref={formRef} onSubmit={handleSubmitTask} className="w-full">
-          <ModalForm newTask={newTask} setNewTask={setNewTask} />
+        <form
+          ref={formRef}
+          onSubmit={handleSubmitTask}
+          noValidate
+          className="w-full"
+        >
+          <ModalForm
+            newTask={newTask}
+            setNewTask={setNewTask}
+            fieldErrors={fieldErrors}
+          />
+          {saveError && (
+            <p role="alert" className="px-8 pt-4 text-sm text-red-400">
+              {saveError}
+            </p>
+          )}
           <ModalButtons
             ref={dialogRef}
             closeModal={handleCloseModal}
             isEdit={isEdit}
+            isSaving={isSaving}
           />
         </form>
       </dialog>

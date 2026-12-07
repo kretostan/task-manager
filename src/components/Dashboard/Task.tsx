@@ -1,26 +1,44 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import type { ITask } from "@/types/common";
 import Controls from "./TaskControls";
 
-type TaskProps = {
-  task: ITask;
-};
-
-const TaskCard = ({ task }: TaskProps) => {
-  const date = new Date();
+const TaskCard = ({ task }: { task: ITask }) => {
+  const [relativeDates, setRelativeDates] = useState({
+    today: "",
+    tomorrow: "",
+  });
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const updateDates = () => {
+      clearTimeout(timer);
+      const date = new Date();
+      const today = date.toLocaleDateString("pl-PL");
+      date.setDate(date.getDate() + 1);
+      const tomorrow = date.toLocaleDateString("pl-PL");
+      date.setHours(0, 0, 0, 0);
+      setRelativeDates({ today, tomorrow });
+      timer = setTimeout(updateDates, Math.max(0, date.getTime() - Date.now()));
+    };
+    updateDates();
+    document.addEventListener("visibilitychange", updateDates);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", updateDates);
+    };
+  }, []);
   let dueDate: string | undefined;
-  if (task.dueDate)
-    dueDate = new Date(task.dueDate).toLocaleDateString("pl-PL");
-  const today = date.toLocaleDateString("pl-PL");
-  date.setDate(date.getDate() + 1);
-  const tomorrow = new Date(date).toLocaleDateString("pl-PL");
-
-  let due = dueDate;
-  if (dueDate === today) {
-    due = `Today, ${task.dueTime}`;
+  if (task.dueDate) {
+    const [year, month, day] = task.dueDate.split("-").map(Number);
+    const localDate = new Date(0);
+    localDate.setFullYear(year, month - 1, day);
+    dueDate = localDate.toLocaleDateString("pl-PL");
   }
-  if (dueDate === tomorrow) {
-    due = `Tomorrow, ${task.dueTime}`;
-  }
+  let due = dueDate ?? "—";
+  if (dueDate && dueDate === relativeDates.today) due = "Today";
+  if (dueDate && dueDate === relativeDates.tomorrow) due = "Tomorrow";
+  if (task.dueTime) due += `, ${task.dueTime}`;
 
   let priorityBackground = "";
   let priorityText = "";
@@ -42,7 +60,12 @@ const TaskCard = ({ task }: TaskProps) => {
   return (
     <>
       <div className="flex justify-between">
-        <h3 className="font-semibold">{task.title}</h3>
+        <div>
+          <h3 className="font-semibold">{task.title}</h3>
+          {task.status === "completed" && (
+            <p className="text-sm text-success">Completed</p>
+          )}
+        </div>
         <p
           className={`flex items-center px-3 py-1 ${priorityText} rounded-xl text-sm ${priorityBackground}`}
         >

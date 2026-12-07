@@ -1,17 +1,16 @@
 "use client";
 import { motion } from "framer-motion";
-import { useState } from "react";
 import FormField from "@/components/Auth/FormField";
+import type { CreateTaskDto } from "@/dto/task";
 import type { ITask } from "@/types/common";
 
 type ModalFormType = {
   newTask: ITask;
   setNewTask: React.Dispatch<React.SetStateAction<ITask>>;
+  fieldErrors: Partial<Record<keyof CreateTaskDto, string[]>>;
 };
 
-const ModalForm = ({ newTask, setNewTask }: ModalFormType) => {
-  const [activePriority, setActivePriority] = useState<string>("Low");
-
+const ModalForm = ({ newTask, setNewTask, fieldErrors }: ModalFormType) => {
   return (
     <div className="flex flex-col gap-6 px-8 w-full text-sm font-semibold">
       <FormField
@@ -19,6 +18,7 @@ const ModalForm = ({ newTask, setNewTask }: ModalFormType) => {
         type="text"
         placeholder="Enter task title"
         value={newTask?.title}
+        error={fieldErrors.title?.[0]}
         onChange={(e) => {
           setNewTask((prevState) => {
             return { ...prevState, title: e.target.value };
@@ -33,6 +33,7 @@ const ModalForm = ({ newTask, setNewTask }: ModalFormType) => {
         type="text"
         placeholder="Descripe your task in detail..."
         value={newTask?.description}
+        error={fieldErrors.description?.[0]}
         onChange={(e) => {
           setNewTask((prevState) => {
             return { ...prevState, description: e.target.value };
@@ -43,13 +44,12 @@ const ModalForm = ({ newTask, setNewTask }: ModalFormType) => {
       </FormField>
       <div className="flex flex-col gap-4">
         <p className="text-sm font-semibold">Priority Level</p>
-        <div className="flex flex-col md:flex-row gap-4" key={activePriority}>
+        <div className="flex flex-col md:flex-row gap-4">
           <motion.button
             whileHover={{ backgroundColor: "var(--warning-1)" }}
             type="button"
-            className={`flex flex-col py-2.5 w-full ${activePriority === "High" ? "bg-warning-1" : "bg-background"} ring-2 ring-warning-1 rounded-lg cursor-pointer`}
+            className={`flex flex-col py-2.5 w-full ${newTask.priority === "High" ? "bg-warning-1" : "bg-background"} ring-2 ring-warning-1 rounded-lg cursor-pointer`}
             onClick={() => {
-              setActivePriority("High");
               setNewTask((prevState) => {
                 return { ...prevState, priority: "High" };
               });
@@ -60,9 +60,8 @@ const ModalForm = ({ newTask, setNewTask }: ModalFormType) => {
           <motion.button
             whileHover={{ backgroundColor: "var(--warning)" }}
             type="button"
-            className={`flex flex-col py-2.5 w-full ${activePriority === "Medium" ? "bg-warning" : "bg-background"} bg-background ring-2 ring-warning rounded-lg cursor-pointer`}
+            className={`flex flex-col py-2.5 w-full ${newTask.priority === "Medium" ? "bg-warning" : "bg-background"} bg-background ring-2 ring-warning rounded-lg cursor-pointer`}
             onClick={() => {
-              setActivePriority("Medium");
               setNewTask((prevState) => {
                 return { ...prevState, priority: "Medium" };
               });
@@ -73,9 +72,8 @@ const ModalForm = ({ newTask, setNewTask }: ModalFormType) => {
           <motion.button
             whileHover={{ backgroundColor: "var(--success)" }}
             type="button"
-            className={`flex flex-col py-2.5 w-full ${activePriority === "Low" ? "bg-success" : "bg-background"} bg-background ring-2 ring-success/30 rounded-lg cursor-pointer`}
+            className={`flex flex-col py-2.5 w-full ${newTask.priority === "Low" ? "bg-success" : "bg-background"} bg-background ring-2 ring-success/30 rounded-lg cursor-pointer`}
             onClick={() => {
-              setActivePriority("Low");
               setNewTask((prevState) => {
                 return { ...prevState, priority: "Low" };
               });
@@ -84,6 +82,9 @@ const ModalForm = ({ newTask, setNewTask }: ModalFormType) => {
             Low
           </motion.button>
         </div>
+        {fieldErrors.priority?.[0] && (
+          <p className="text-sm text-red-400">{fieldErrors.priority[0]}</p>
+        )}
       </div>
       <div className="flex flex-col md:flex-row gap-6">
         <div className="flex flex-col md:flex-row items-center w-full gap-6 md:gap-4">
@@ -92,6 +93,7 @@ const ModalForm = ({ newTask, setNewTask }: ModalFormType) => {
             type="date"
             className="w-full"
             value={newTask?.dueDate}
+            error={fieldErrors.dueDate?.[0]}
             onChange={(e) => {
               setNewTask((prevState) => {
                 return { ...prevState, dueDate: e.target.value };
@@ -125,6 +127,7 @@ const ModalForm = ({ newTask, setNewTask }: ModalFormType) => {
             type="time"
             className="w-full"
             value={newTask?.dueTime}
+            error={fieldErrors.dueTime?.[0]}
             onChange={(e) => {
               setNewTask((prevState) => {
                 return { ...prevState, dueTime: e.target.value };
