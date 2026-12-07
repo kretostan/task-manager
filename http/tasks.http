@@ -1,0 +1,33 @@
+### Get all tasks
+GET {{host}}/tasks
+
+### Create task
+POST {{host}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Zrobić zakupy",
+  "description": "Kupić mleko, chleb i kawę",
+  "priority": "medium",
+  "dueDate": "2026-12-15",
+  "dueTime": "18:00",
+  "email": "jan@example.com"
+}
+
+### Update task
+PATCH {{host}}/tasks/6b0e9209eb260e4c66b4d637
+Content-Type: application/json
+
+{
+  "title": "Przygotować raport",
+  "description": "Zebrać dane i przygotować raport tygodniowy",
+  "priority": "high",
+  "dueDate": "2026-12-10",
+  "dueTime": "14:30"
+}
+
+### Delete task
+DELETE {{host}}/tasks/6b0e928deb260e4c66b4d648
+
+### Complete task
+POST {{host}}/tasks/123/complete

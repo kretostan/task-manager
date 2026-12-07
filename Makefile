@@ -1,20 +1,28 @@
-build-test:
-	podman build -f containers/Dockerfile -t ghcr.io/kretostan/task-manager:test-001 .
+.PHONY: dev-up dev-start dev-stop dev-down
 
-run-test:
-	podman run -p 3000:3000 --env-file=.env --rmi -d ghcr.io/kretostan/task-manager:test-001
+DEV_COMPOSE = podman compose -p task-manager-dev -f containers/compose.dev.yaml
+PROD_COMPOSE = podman compose -p task-manager-prod -f containers/compose.yaml
 
 dev-up:
-	podman compose -p task-manager-dev -f containers/compose.dev.yaml up --build -d
+	$(DEV_COMPOSE) up --build -d
+
+dev-start:
+	$(DEV_COMPOSE) start
+
+dev-stop:
+	$(DEV_COMPOSE) stop
 
 dev-down:
-	podman compose -p task-manager-dev -f containers/compose.dev.yaml down
-
-dev-logs:
-	podman logs --follow task-manager-dev_app_1
+	$(DEV_COMPOSE) down
 
 prod-up:
-	podman compose -p task-manager-prod -f containers/compose.yaml up -d
+	$(PROD_COMPOSE) up -d
+
+prod-start:
+	$(PROD_COMPOSE) start
+
+prod-stop:
+	$(PROD_COMPOSE) stop
 
 prod-down:
-	podman compose -p task-manager-prod -f containers/compose.yaml down
+	$(PROD_COMPOSE) down
