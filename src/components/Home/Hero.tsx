@@ -16,7 +16,7 @@ const Hero = () => {
         </h3>
         <div className="flex flex-col md:flex-row justify-center items-center gap-4 text-sm font-semibold">
           <PrimaryButton
-            path="register"
+            path="/auth/register"
             className="px-7 py-4 w-[20em] md:w-auto"
           >
             Start Free Today

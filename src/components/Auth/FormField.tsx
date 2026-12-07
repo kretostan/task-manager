@@ -11,6 +11,8 @@ type FormFieldProps = {
   textarea?: boolean;
   className?: string;
   value?: string;
+  error?: string;
+  autoComplete?: string;
   onChange?: (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => void;
@@ -24,6 +26,8 @@ const FormField = ({
   isPassword,
   textarea = false,
   className,
+  error,
+  autoComplete,
   ...props
 }: FormFieldProps) => {
   const [showPassword, setShowPassword] = useState<{
@@ -46,10 +50,17 @@ const FormField = ({
           }}
           id={name}
           name={name}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${name}-error` : undefined}
           placeholder={placeholder}
           className="bg-background px-4 py-3 min-h-[45px] max-h-[200px] outline outline-primary/30 focus:outline-primary transition-colors rounded-lg text-white"
           {...props}
         />
+        {error && (
+          <p id={`${name}-error`} className="text-sm text-red-400">
+            {error}
+          </p>
+        )}
       </div>
     );
   }
@@ -67,10 +78,12 @@ const FormField = ({
         }}
         id={name}
         name={name}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${name}-error` : undefined}
         type={!isPassword ? type : showPassword.password ? "text" : type}
         {...props}
         placeholder={placeholder}
-        autoComplete={isPassword ? "new-password" : "off"}
+        autoComplete={autoComplete ?? (isPassword ? "new-password" : "off")}
         className="bg-background px-4 py-3 outline outline-primary/30 focus:outline-primary transition-colors rounded-lg text-white"
       />
       {isPassword && (
@@ -85,6 +98,11 @@ const FormField = ({
         >
           {!showPassword.password ? "👁️" : "🙈"}
         </button>
+      )}
+      {error && (
+        <p id={`${name}-error`} className="text-sm text-red-400">
+          {error}
+        </p>
       )}
     </div>
   );

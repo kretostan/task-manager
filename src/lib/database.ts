@@ -13,8 +13,8 @@ export const connectDB = async () => {
           : "task-manager-dev",
     });
     console.log("Connected to database successfully.");
-  } catch (error) {
-    console.error("Database connection error: ", error);
+  } catch {
+    console.error("Database connection error");
     throw new Error("Database connection failed");
   }
 };

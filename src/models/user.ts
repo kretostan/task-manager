@@ -1,28 +1,45 @@
 import bcrypt from "bcryptjs";
-import { type Document, model, models, Schema } from "mongoose";
-import type { IUser } from "@/types/common";
+import { type Model, model, models, Schema } from "mongoose";
+import type { UserMethods, UserRecord } from "@/types/backend";
 
-const userSchema = new Schema<IUser & Document>({
+type UserModel = Model<UserRecord, object, UserMethods>;
+
+const userSchema = new Schema<UserRecord, UserModel, UserMethods>({
   provider: { type: String, required: true, default: "local" },
   providerId: String,
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   password: String,
-  tasks: [
-    {
-      type: Schema.Types.ObjectId,
-      ref: "Task",
-    },
-  ],
-  stats: {
-    total: { type: Number, required: true, default: 0 },
-    completed: { type: Number, required: true, default: 0 },
-    inProgress: { type: Number, required: true, default: 0 },
-    rate: { type: Number, required: true, default: 0 },
+  emailVerifiedAt: { type: Date, default: null },
+  verificationTokenHash: String,
+  verificationTokenExpiresAt: Date,
+  sessionVersion: { type: Number, default: 0 },
+  resetTokenHash: String,
+  resetTokenExpiresAt: Date,
+  oauthAccounts: {
+    type: [
+      {
+        _id: false,
+        provider: { type: String, required: true },
+        providerAccountId: { type: String, required: true },
+      },
+    ],
+    default: [],
   },
 });
 
-userSchema.pre<IUser & Document>("save", async function (next) {
+userSchema.index(
+  { "oauthAccounts.provider": 1, "oauthAccounts.providerAccountId": 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      "oauthAccounts.provider": { $exists: true },
+      "oauthAccounts.providerAccountId": { $exists: true },
+    },
+  },
+);
+
+userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
   if (!this.password) return next();
 
@@ -32,7 +49,9 @@ userSchema.pre<IUser & Document>("save", async function (next) {
 });
 
 userSchema.methods.comparePassword = async function (password: string) {
+  if (!this.password) return false;
   return await bcrypt.compare(password, this.password);
 };
 
-export const User = models.User || model<IUser & Document>("User", userSchema);
+export const User = (models.User ||
+  model<UserRecord, UserModel>("User", userSchema)) as UserModel;

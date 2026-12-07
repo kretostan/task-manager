@@ -1,5 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
+import Link from "next/link";
 import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
 
@@ -9,6 +10,9 @@ const UserNavigation = ({ session }: { session: Session }) => {
 
   return (
     <div className="flex items-center gap-4">
+      <Link href="/auth/connect" className="text-sm text-primary">
+        Connect accounts
+      </Link>
       <motion.div
         whileHover={{ borderColor: "var(--primary)" }}
         className="flex justify-center items-center gap-3 md:py-2 md:px-4 md:bg-neutral border-1 border-transparent rounded-4xl outline-none text-sm font-semibold"

@@ -8,7 +8,7 @@ const AuthSuccess = () => {
   const router = useRouter();
 
   useEffect(() => {
-    if (session) {
+    if (session?.user) {
       router.push("/dashboard");
     }
   }, [session, router]);

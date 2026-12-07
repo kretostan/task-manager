@@ -7,7 +7,7 @@ const ForgotPassword = () => {
     <button
       type="button"
       className="mx-auto px-2 text-sm text-center text-primary hover:text-secondary transition-colors cursor-pointer"
-      onClick={() => router.push("#")}
+      onClick={() => router.push("/auth/forgot-password")}
     >
       Forgot your password?
     </button>
