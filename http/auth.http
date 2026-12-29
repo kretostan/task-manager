@@ -5,18 +5,18 @@ Content-Type: application/json
 {
   "name": "Jan Testowy",
   "email": "jan@example.com",
-  "password": "testowehaslo123",
-  "confirmPassword": "testowehaslo123",
   "agreeTerms": true
 }
 
-### Pobranie tokenu CSRF
-# @name csrf
+### Ustaw hasło, otwierając link w e-mailu, a następnie pobierz token CSRF
 GET {{host}}/auth/csrf
 
+> {%
+  client.global.set("csrfToken", response.body.csrfToken);
+%}
+
 ### Logowanie
-# @ref csrf
 POST {{host}}/auth/callback/credentials
 Content-Type: application/x-www-form-urlencoded
 
-csrfToken={{csrf.csrfToken}}&email=jan%40example.com&password=testowehaslo123&json=true
+csrfToken={{csrfToken}}&email=jan%40example.com&password=testowehaslo123&json=true

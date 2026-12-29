@@ -1,2 +1,2 @@
 ### Health check
-GET http://localhost:5173/api/health
+GET {{host}}/health
