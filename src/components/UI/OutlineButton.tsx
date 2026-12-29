@@ -1,44 +1,26 @@
-"use client";
-import { motion } from "framer-motion";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
-type OutlineButtonProps = {
+type Props = {
   children: React.ReactNode;
-  path: string;
   className?: string;
-  onClick?: () => void;
-};
+} & ({ href: string; onClick?: never } | { href?: never; onClick: () => void });
 
-const OutlineButton = ({
+export default function OutlineButton({
   children,
-  path,
-  className,
+  href,
   onClick,
-}: OutlineButtonProps) => {
-  const router = useRouter();
-
+  className = "",
+}: Props) {
+  const classes = `relative inline-flex items-center justify-center md:text-base bg-background outline-2 outline-primary/30 hover:outline-primary rounded-xl shine overflow-hidden cursor-pointer transition hover:bg-primary/10 motion-safe:hover:-translate-y-0.5 ${className}`;
+  if (href !== undefined)
+    return (
+      <Link href={href} className={classes}>
+        {children}
+      </Link>
+    );
   return (
-    <motion.button
-      type="button"
-      initial={{ y: 0 }}
-      whileHover={{
-        y: -3,
-        transition: { type: "tween" },
-      }}
-      onClick={() => {
-        if (onClick) return onClick();
-        if (path.includes("#")) {
-          const element = document.getElementById(path.split("#")[1]);
-          return element?.scrollIntoView({ behavior: "smooth" });
-        }
-        if (path.includes("-1")) return router.back();
-        return router.push(path);
-      }}
-      className={`relative md:text-base bg-background outline-2 outline-primary/30 hover:outline-primary rounded-xl shine overflow-hidden cursor-pointer transition-colors hover:bg-primary/10 ${className}`}
-    >
+    <button type="button" className={classes} onClick={onClick}>
       {children}
-    </motion.button>
+    </button>
   );
-};
-
-export default OutlineButton;
+}

@@ -6,13 +6,12 @@ import { type SubmitEvent, useState } from "react";
 import { z } from "zod";
 import AuthMessage from "@/components/Auth/AuthMessage";
 import { type LoginDto, loginSchema } from "@/dto/auth";
+import FormField from "../UI/FormField";
 import PrimaryButton from "../UI/PrimaryButton";
-import ForgotPassword from "./ForgotPassword";
-import FormField from "./FormField";
 
-const Login = () => {
+const LoginForm = () => {
   const [error, setError] = useState<string>("");
-  const [needsVerification, setNeedsVerification] = useState(false);
+  const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<keyof LoginDto, string[]>>
   >({});
@@ -20,49 +19,56 @@ const Login = () => {
 
   const handleSignIn = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
-    const email = (form.elements.namedItem("email") as HTMLInputElement).value;
-    const password = (form.elements.namedItem("password") as HTMLInputElement)
-      .value;
+    if (pending) return;
+    const form = new FormData(event.currentTarget);
     setError("");
-    setNeedsVerification(false);
-    const result = loginSchema.safeParse({ email, password });
+    const result = loginSchema.safeParse(Object.fromEntries(form));
     if (!result.success) {
       setFieldErrors(z.flattenError(result.error).fieldErrors);
       return;
     }
     setFieldErrors({});
-    const response = await signIn("credentials", {
-      ...result.data,
-      redirect: false,
-    });
-    if (!response?.ok) {
-      if (response?.error === "EmailNotVerified") {
-        setError("Please verify your email address before signing in.");
-        setNeedsVerification(true);
+    setPending(true);
+    try {
+      const response = await signIn("credentials", {
+        ...result.data,
+        redirect: false,
+        callbackUrl: "/dashboard",
+      });
+      if (
+        response?.ok &&
+        !response.error &&
+        response.url &&
+        new URL(response.url, window.location.origin).pathname === "/dashboard"
+      ) {
+        router.replace("/dashboard");
+        router.refresh();
+      } else if (response?.error === "TooManyRequests") {
+        setError("Too many attempts. Please try again later.");
+      } else if (response?.error === "CredentialsSignin") {
+        setError("Invalid email or password.");
       } else {
-        setError("Invalid credentials");
+        setError("Unable to sign in. Please try again.");
       }
-    } else {
-      router.push("/dashboard");
+    } catch {
+      setError("Unable to sign in. Please try again.");
+    } finally {
+      setPending(false);
     }
   };
 
   return (
     <form
+      method="post"
       onSubmit={handleSignIn}
       noValidate
       className="flex flex-col gap-6 w-full"
     >
       {error.length > 0 && <AuthMessage>{error}</AuthMessage>}
-      {needsVerification && (
-        <Link href="/auth/verification" className="text-sm text-primary">
-          Resend verification email
-        </Link>
-      )}
       <FormField
         name="email"
         type="email"
+        autoComplete="username"
         placeholder="Enter your email"
         error={fieldErrors.email?.[0]}
       >
@@ -78,12 +84,15 @@ const Login = () => {
       >
         Password
       </FormField>
-      <PrimaryButton className="py-3 w-full font-semibold">
-        Sign In
+      <PrimaryButton disabled={pending} className="py-3 w-full font-semibold">
+        {pending ? "Signing in..." : "Sign In"}
       </PrimaryButton>
-      <ForgotPassword />
+      <div className="flex flex-wrap justify-between gap-3 text-sm text-primary">
+        <Link href="/auth/forgot-password">Forgot your password?</Link>
+        <Link href="/auth/verification">Resend verification email</Link>
+      </div>
     </form>
   );
 };
 
-export default Login;
+export default LoginForm;

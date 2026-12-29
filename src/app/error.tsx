@@ -1,5 +1,5 @@
 "use client";
-const ErrorPage = ({ reset }: { reset: () => void }) => {
+const ErrorPage = ({ retry }: { retry: () => void }) => {
   return (
     <div className="flex flex-col items-center gap-10 py-18 w-full">
       <div className="flex flex-col items-center gap-8 max-w-[700px] text-5xl text-center">
@@ -10,7 +10,7 @@ const ErrorPage = ({ reset }: { reset: () => void }) => {
       </div>
       <button
         type="button"
-        onClick={reset}
+        onClick={retry}
         className="px-8 py-4 bg-primary rounded-xl cursor-pointer"
       >
         Try again

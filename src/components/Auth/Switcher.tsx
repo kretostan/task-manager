@@ -1,26 +1,27 @@
-import { usePathname, useRouter } from "next/navigation";
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const Switcher = () => {
-  const router = useRouter();
   const pathname = usePathname();
 
   return (
-    <div className="p-1 w-full bg-background rounded-xl text-text/60">
-      <button
-        type="button"
-        onClick={() => router.push("/auth/login")}
-        className={`py-3 w-1/2 text-sm rounded-lg cursor-pointer ${pathname === "/auth/login" && "bg-linear-to-br from-primary to-secondary text-white"}`}
-      >
-        Sign In
-      </button>
-      <button
-        type="button"
-        onClick={() => router.push("/auth/register")}
-        className={`py-3 w-1/2 text-sm rounded-lg cursor-pointer ${pathname === "/auth/register" && "bg-linear-to-br from-primary to-secondary text-white"}`}
-      >
-        Sign Up
-      </button>
-    </div>
+    <nav
+      aria-label="Account"
+      className="flex p-1 w-full bg-background rounded-xl text-text/60 text-center"
+    >
+      {["/auth/login", "/auth/register"].map((href) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={pathname === href ? "page" : undefined}
+          className="py-3 w-1/2 text-sm rounded-lg aria-[current=page]:bg-linear-to-br from-primary to-secondary aria-[current=page]:text-white"
+        >
+          {href === "/auth/login" ? "Sign In" : "Sign Up"}
+        </Link>
+      ))}
+    </nav>
   );
 };
 

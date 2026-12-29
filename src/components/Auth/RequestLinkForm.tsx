@@ -2,29 +2,39 @@
 import Link from "next/link";
 import { type SubmitEvent, useState } from "react";
 
-export default function Verification({
-  initialEmail,
+export default function RequestLinkForm({
+  purpose,
 }: {
-  initialEmail: string;
+  purpose: "verification" | "reset";
 }) {
-  const [email, setEmail] = useState(initialEmail);
+  const verification = purpose === "verification";
+  const endpoint = verification
+    ? "/api/auth/resend-verification"
+    : "/api/auth/forgot-password";
+  const successMessage = verification
+    ? "If your account requires verification, a link may be sent to your email."
+    : "If your account is eligible, a password reset link may be sent to your email.";
+  const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (pending) return;
     setPending(true);
     setMessage("");
     try {
-      const response = await fetch("/api/auth/resend-verification", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
       setMessage(
-        response.ok
-          ? "If your account requires verification, a link may be sent to your email."
-          : "Unable to process your request. Please check your email and try again.",
+        response.status === 429
+          ? "Too many requests. Please try again later."
+          : response.ok
+            ? successMessage
+            : "Unable to process your request. Please check your email and try again.",
       );
     } catch {
       setMessage("Unable to process your request. Please try again.");
@@ -36,19 +46,24 @@ export default function Verification({
   return (
     <div className="flex flex-col gap-6 py-18 w-full max-w-md">
       <h1 className="text-3xl font-semibold">
-        {initialEmail ? "Check your email" : "Resend verification email"}
+        {verification ? "Email verification required" : "Reset your password"}
       </h1>
-      {initialEmail && (
+      {verification && (
         <p>
-          We sent you a verification link. If you did not receive it, you can
-          request another one below.
+          Use your latest verification email or request a new link below. If 48
+          hours have passed since you signed up without verifying,{" "}
+          <Link className="text-primary" href="/auth/register">
+            register again
+          </Link>
+          .
         </p>
       )}
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={submit} className="flex flex-col gap-4">
         <label htmlFor="email">Email address</label>
         <input
           id="email"
           type="email"
+          autoComplete="email"
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
@@ -59,7 +74,11 @@ export default function Verification({
           disabled={pending}
           className="px-8 py-4 bg-primary rounded-xl disabled:opacity-50 cursor-pointer"
         >
-          {pending ? "Sending..." : "Send verification link"}
+          {pending
+            ? "Sending..."
+            : verification
+              ? "Resend verification email"
+              : "Send reset link"}
         </button>
       </form>
       {message && <p role="status">{message}</p>}

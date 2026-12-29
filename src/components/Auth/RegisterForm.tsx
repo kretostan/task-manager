@@ -1,16 +1,16 @@
 "use client";
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useState } from "react";
 import { z } from "zod";
 import AuthMessage from "@/components/Auth/AuthMessage";
 import { type RegisterDto, registerSchema } from "@/dto/auth";
+import FormField from "../UI/FormField";
 import PrimaryButton from "../UI/PrimaryButton";
-import Checkbox from "./Checkbox";
-import FormField from "./FormField";
+import TermsCheckbox from "./TermsCheckbox";
 
-const Form = () => {
-  const [isValid, setIsValid] = useState<string | null>(null);
+const RegisterForm = () => {
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<keyof RegisterDto, string[]>>
   >({});
@@ -18,45 +18,52 @@ const Form = () => {
 
   const handleSignUp = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.target as HTMLFormElement;
+    if (pending) return;
+    const form = event.currentTarget;
     const formData = new FormData(form);
     const jsonData = {
       ...Object.fromEntries(formData.entries()),
       agreeTerms: formData.get("agreeTerms") === "true",
     };
-    setIsValid(null);
+    setError("");
     const result = registerSchema.safeParse(jsonData);
     if (!result.success) {
       setFieldErrors(z.flattenError(result.error).fieldErrors);
       return;
     }
     setFieldErrors({});
+    setPending(true);
     try {
-      const response = await axios.post("/api/auth/register", result.data);
-      if (response.status === 201) {
-        form.reset();
-        router.push("/auth/verification");
-        router.refresh();
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(result.data),
+      });
+      if (!response.ok) {
+        const body = await response.json();
+        setError(body.error || "Unable to register. Please try again.");
+        return;
       }
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        const errorMessage = error.response?.data?.error;
-        setIsValid(errorMessage);
-      } else {
-        setIsValid("Unexpected error occurred.");
-      }
+      form.reset();
+      router.replace("/auth/verification-sent");
+    } catch {
+      setError("Unable to register. Please try again.");
+    } finally {
+      setPending(false);
     }
   };
 
   return (
     <form
+      method="post"
       onSubmit={handleSignUp}
       noValidate
       className="flex flex-col gap-6 w-full"
     >
-      {isValid !== null && <AuthMessage>{isValid}</AuthMessage>}
+      {error && <AuthMessage>{error}</AuthMessage>}
       <FormField
         name="name"
+        autoComplete="name"
         type="text"
         placeholder="Enter your full name"
         error={fieldErrors.name?.[0]}
@@ -65,38 +72,23 @@ const Form = () => {
       </FormField>
       <FormField
         name="email"
+        autoComplete="email"
         type="email"
         placeholder="Enter your email"
         error={fieldErrors.email?.[0]}
       >
         Email Address
       </FormField>
-      <FormField
-        name="password"
-        type="password"
-        placeholder="Create a password"
-        isPassword={true}
-        error={fieldErrors.password?.[0]}
-      >
-        Password
-      </FormField>
-      <FormField
-        name="confirmPassword"
-        type="password"
-        placeholder="Confirm your password"
-        isPassword={true}
-        error={fieldErrors.confirmPassword?.[0]}
-      >
-        Confirm Password
-      </FormField>
-      <Checkbox name="agreeTerms" error={fieldErrors.agreeTerms?.[0]}>
-        I agree to the Terms of Service and Privacy Policy
-      </Checkbox>
-      <PrimaryButton className="py-3 w-full font-semibold">
-        Create Account
+      <p className="text-sm text-text/70">
+        We’ll email you a link to set your password. Finish signing up within 48
+        hours.
+      </p>
+      <TermsCheckbox error={fieldErrors.agreeTerms?.[0]} />
+      <PrimaryButton disabled={pending} className="py-3 w-full font-semibold">
+        {pending ? "Sending..." : "Send verification link"}
       </PrimaryButton>
     </form>
   );
 };
 
-export default Form;
+export default RegisterForm;

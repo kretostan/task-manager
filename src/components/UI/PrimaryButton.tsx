@@ -1,36 +1,26 @@
-"use client";
-import { motion } from "framer-motion";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
-type PrimaryButtonProps = {
+type Props = {
   children: React.ReactNode;
-  path?: string;
   className?: string;
-  disabled?: boolean;
-};
+} & ({ href: string; disabled?: never } | { href?: never; disabled?: boolean });
 
-const PrimaryButton = ({
+export default function PrimaryButton({
   children,
-  path,
-  className,
+  href,
+  className = "",
   disabled,
-}: PrimaryButtonProps) => {
-  const router = useRouter();
-
+}: Props) {
+  const classes = `relative inline-flex items-center justify-center md:text-base bg-linear-to-br from-primary to-secondary rounded-xl shine overflow-hidden cursor-pointer transition hover:shadow-[0_10px_30px_var(--primary)] motion-safe:hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed ${className}`;
+  if (href !== undefined)
+    return (
+      <Link href={href} className={classes}>
+        {children}
+      </Link>
+    );
   return (
-    <motion.button
-      initial={{ y: 0 }}
-      disabled={disabled}
-      whileHover={{
-        y: -3,
-        boxShadow: "0px 10px 30px var(--primary)",
-      }}
-      onClick={() => path && router.push(path)}
-      className={`relative md:text-base bg-linear-to-br from-primary to-secondary rounded-xl shine overflow-hidden cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
-    >
+    <button type="submit" className={classes} disabled={disabled}>
       {children}
-    </motion.button>
+    </button>
   );
-};
-
-export default PrimaryButton;
+}

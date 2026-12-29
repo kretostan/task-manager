@@ -1,12 +1,5 @@
-import { cookies } from "next/headers";
-import Verification from "@/components/Auth/Verification";
-import { registrationNoticeEmail } from "@/lib/registration-notice";
+import RequestLinkForm from "@/components/Auth/RequestLinkForm";
 
-export default async function VerificationPage() {
-  const cookieStore = await cookies();
-  const email = await registrationNoticeEmail(
-    cookieStore.get("registration-notice")?.value,
-  );
-
-  return <Verification initialEmail={email ?? ""} />;
+export default function VerificationPage() {
+  return <RequestLinkForm purpose="verification" />;
 }

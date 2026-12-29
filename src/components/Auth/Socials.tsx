@@ -1,9 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Image from "next/image";
-import { getProviders, signIn } from "next-auth/react";
-import { useEffect, useState } from "react";
+import { signIn } from "next-auth/react";
+import { useState } from "react";
 
 const providers = [
   { id: "google", name: "Google", size: 14 },
@@ -11,25 +10,33 @@ const providers = [
   { id: "github", name: "GitHub", size: 18 },
 ];
 
-const Socials = ({ linking = false }: { linking?: boolean }) => {
-  const [available, setAvailable] = useState<string[]>([]);
-
-  useEffect(() => {
-    let active = true;
-    void getProviders()
-      .then((result) => {
-        if (active && result) setAvailable(Object.keys(result));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
+const Socials = ({
+  available,
+  linking = false,
+}: {
+  available: string[];
+  linking?: boolean;
+}) => {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
   const enabled = providers.filter((provider) =>
     available.includes(provider.id),
   );
-  if (!enabled.length) return null;
+  if (!enabled.length) return linking ? <p>No providers available.</p> : null;
+
+  const start = async (provider: string) => {
+    setPending(true);
+    setError(false);
+    try {
+      await signIn(provider, {
+        callbackUrl: "/dashboard",
+        intent: linking ? "connect" : "login",
+      });
+    } catch {
+      setError(true);
+      setPending(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-3 w-full">
@@ -38,17 +45,12 @@ const Socials = ({ linking = false }: { linking?: boolean }) => {
       )}
       <div className="flex flex-col sm:flex-row gap-3 w-full">
         {enabled.map((provider) => (
-          <motion.button
+          <button
             key={provider.id}
             type="button"
-            initial={{ y: 0 }}
-            whileHover={{
-              y: -3,
-              borderColor: "var(--primary)",
-              transition: { type: "spring" },
-            }}
-            className="flex flex-1 justify-center gap-3 py-3 bg-background rounded-xl border-1 border-transparent text-sm cursor-pointer"
-            onClick={() => signIn(provider.id, { callbackUrl: "/dashboard" })}
+            className="flex flex-1 justify-center gap-3 py-3 bg-background rounded-xl border-1 border-transparent text-sm cursor-pointer transition hover:border-primary motion-safe:hover:-translate-y-0.5 disabled:opacity-50"
+            disabled={pending}
+            onClick={() => start(provider.id)}
           >
             <Image
               src={`/icons/${provider.id}.svg`}
@@ -57,9 +59,12 @@ const Socials = ({ linking = false }: { linking?: boolean }) => {
               width={provider.size}
             />
             {linking ? `Connect ${provider.name}` : provider.name}
-          </motion.button>
+          </button>
         ))}
       </div>
+      {error && (
+        <p role="alert">Unable to reach the provider. Please try again.</p>
+      )}
     </div>
   );
 };
