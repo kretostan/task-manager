@@ -1,92 +1,105 @@
-"use client";
-import axios from "axios";
-import { motion } from "framer-motion";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import type { ITask } from "@/types/common";
-import Modal from "./Modal/Modal";
+import { motion } from "motion/react";
+import { useTaskWrite } from "@/hooks/useTaskWrite";
+import type { TaskView } from "@/types/common";
 
 type ControlsProps = {
-  task: ITask;
+  task: TaskView;
+  onEdit: () => void;
 };
 
-const Controls = ({ task }: ControlsProps) => {
-  const router = useRouter();
-  const [isOpen, setIsOpen] = useState<boolean>(false);
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState<"delete" | "complete" | null>(null);
+type Action = "delete" | "complete" | "reopen";
 
-  const handleDeleteTask = async () => {
-    if (pending) return;
-    setError("");
-    setPending("delete");
-    try {
-      await axios.delete(`/api/tasks/${task._id}`);
-      router.refresh();
-    } catch {
-      setError("Could not delete the task. Please try again.");
-    } finally {
-      setPending(null);
-    }
-  };
+const TaskControls = ({ task, onEdit }: ControlsProps) => {
+  const { mutation: write, busy, canStart } = useTaskWrite(task._id);
+  const pending = write.isPending ? write.variables.action : null;
+  const error =
+    write.isError && write.variables.action !== "delete"
+      ? `Could not ${write.variables.action} the task. Please try again.`
+      : "";
+  const completed = task.status === "completed";
+  const statusAction = completed ? "reopen" : "complete";
+  const statusLabel = completed ? "Reopen" : "Complete";
+  const pendingLabel = completed ? "Reopening…" : "Completing…";
 
-  const handleCompleteTask = async () => {
-    if (pending) return;
-    setError("");
-    setPending("complete");
-    try {
-      await axios.post(`/api/tasks/${task._id}/complete`);
-      router.refresh();
-    } catch {
-      setError("Could not complete the task. Please try again.");
-    } finally {
-      setPending(null);
-    }
+  const changeTask = (action: Action) => {
+    if (!canStart()) return;
+    write.mutate(
+      action === "delete"
+        ? { action, id: task._id, status: task.status }
+        : { action, id: task._id },
+    );
   };
 
   return (
     <>
-      <div className="flex items-center gap-2 text-xs">
-        {task.status !== "completed" && (
-          <motion.button
-            whileHover={{ y: -2 }}
-            className="px-3 py-1.5 bg-success rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={pending !== null}
-            onClick={handleCompleteTask}
-          >
-            {pending === "complete" ? "Completing..." : "Complete"}
-          </motion.button>
-        )}
+      <div
+        aria-busy={write.isPending}
+        className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3 text-sm *:cursor-pointer *:rounded-lg *:transition-colors *:disabled:cursor-not-allowed aria-busy:opacity-50"
+      >
         <motion.button
-          whileHover={{ y: -2 }}
-          className="px-3 py-1.5 bg-tertiary rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          disabled={pending !== null}
-          onClick={() => setIsOpen(true)}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.94 }}
+          type="button"
+          className={`mr-auto h-10 min-w-24 px-3 font-medium ${completed ? "bg-primary/10 text-primary enabled:hover:bg-primary/20" : "bg-success/15 text-green-300 enabled:hover:bg-success/25"}`}
+          disabled={busy}
+          onClick={() => changeTask(statusAction)}
         >
-          Edit
+          {pending === statusAction ? pendingLabel : statusLabel}
         </motion.button>
         <motion.button
-          whileHover={{ y: -2 }}
-          className="px-3 py-1.5 bg-warning-1 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          disabled={pending !== null}
-          onClick={handleDeleteTask}
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.9 }}
+          type="button"
+          aria-label="Edit task"
+          title="Edit task"
+          className="grid size-10 place-items-center text-text/80 enabled:hover:bg-primary/10 enabled:hover:text-primary"
+          disabled={busy}
+          onClick={onEdit}
         >
-          {pending === "delete" ? "Deleting..." : "Delete"}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m15 5 4 4M4 20l5-1L21 7a2.83 2.83 0 0 0-4-4L5 15z" />
+          </svg>
+        </motion.button>
+        <motion.button
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.9 }}
+          type="button"
+          aria-label={pending === "delete" ? "Deleting task" : "Delete task"}
+          title="Delete task"
+          className="grid size-10 place-items-center text-red-300 enabled:hover:bg-warning-1/15"
+          disabled={busy}
+          onClick={() => changeTask("delete")}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 6h18M9 6V3h6v3m-10 0 1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7" />
+          </svg>
         </motion.button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="pt-2 text-sm text-red-400">
           {error}
         </p>
       )}
-      <Modal
-        open={isOpen}
-        onClose={() => setIsOpen(false)}
-        task={task}
-        isEdit={true}
-      />
     </>
   );
 };
 
-export default Controls;
+export default TaskControls;
