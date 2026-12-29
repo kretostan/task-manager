@@ -1,16 +1,15 @@
-export interface ITask {
-  _id?: string;
-  title: string;
-  description: string;
-  priority?: string;
-  status?: "in-progress" | "completed";
-  dueDate?: string;
-  dueTime?: string;
+import type { CreateTaskDto, TaskStatus } from "@/dto/task";
+
+export interface TaskView extends CreateTaskDto {
+  _id: string;
+  status: TaskStatus;
 }
 
-export interface IStats {
+export interface TaskStats {
   total: number;
   completed: number;
   inProgress: number;
   rate: number;
 }
+
+export type TaskFilter = TaskStatus | "all";
