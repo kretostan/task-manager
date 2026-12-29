@@ -70,6 +70,7 @@ describe.each([
           title: "Report",
           kind: "deleted",
           occurredAtMs: 12345,
+          serverNowMs: 12345,
           expiresAtMs: 22345,
         });
       }

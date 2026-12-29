@@ -32,6 +32,7 @@ export async function DELETE(request: Request, context: Context) {
       title: task.title,
       kind: "deleted",
       occurredAtMs,
+      serverNowMs: occurredAtMs,
       expiresAtMs: occurredAtMs + undoWindowMs,
     };
     return NextResponse.json({

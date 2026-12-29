@@ -12,6 +12,8 @@ export type Notice = {
   kind: "deleted" | "completed";
   occurredAtMs: number;
   expiresAtMs: number;
+  serverNowMs: number;
+  deadlineMs?: number;
 };
 
 export type DashboardData = {

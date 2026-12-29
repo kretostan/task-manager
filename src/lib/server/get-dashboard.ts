@@ -103,6 +103,7 @@ export async function getDashboard(
           title: 1,
           kind: { $cond: ["$deletedAt", "deleted", "completed"] },
           occurredAtMs: { $toDouble: "$occurredAt" },
+          serverNowMs: { $toDouble: "$$NOW" },
           expiresAtMs: { $add: [{ $toDouble: "$occurredAt" }, undoWindowMs] },
         },
       },

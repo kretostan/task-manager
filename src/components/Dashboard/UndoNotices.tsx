@@ -7,7 +7,7 @@ import { useTaskWrite } from "@/hooks/useTaskWrite";
 import { DashboardError } from "@/queries/dashboard";
 import type { Notice } from "@/types/dashboard";
 
-function UndoNotice({ id, title, expiresAtMs, kind }: Notice) {
+function UndoNotice({ id, title, deadlineMs, kind }: Notice) {
   const { mutation: write, busy, canStart } = useTaskWrite(id);
   const [hidden, setHidden] = useState(false);
   const [duration, setDuration] = useState(0);
@@ -15,10 +15,11 @@ function UndoNotice({ id, title, expiresAtMs, kind }: Notice) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const remaining = Math.max(0, expiresAtMs - Date.now());
+    if (deadlineMs === undefined) return;
+    const remaining = Math.max(0, deadlineMs - performance.now());
     setDuration(remaining);
     const expire = () => {
-      if (Date.now() >= expiresAtMs) setHidden(true);
+      if (performance.now() >= deadlineMs) setHidden(true);
     };
     const timer = setTimeout(() => setHidden(true), remaining);
     document.addEventListener("visibilitychange", expire);
@@ -26,12 +27,13 @@ function UndoNotice({ id, title, expiresAtMs, kind }: Notice) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", expire);
     };
-  }, [expiresAtMs]);
+  }, [deadlineMs]);
 
   const deleted = kind === "deleted";
 
   const restore = async () => {
-    if (Date.now() >= expiresAtMs) return setHidden(true);
+    if (deadlineMs === undefined || performance.now() >= deadlineMs)
+      return setHidden(true);
     if (!canStart()) return;
     setError("");
     try {
@@ -98,6 +100,7 @@ function UndoNotice({ id, title, expiresAtMs, kind }: Notice) {
             </p>
           )}
           <div
+            key={deadlineMs}
             aria-hidden="true"
             className="undo-countdown absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary"
             style={{ animationDuration: `${duration}ms` }}

@@ -3,7 +3,12 @@ import type { CreateTaskDto } from "@/dto/task";
 import { ownerHeader } from "@/lib/dashboard-session";
 import type { TaskView } from "@/types/common";
 import type { DashboardData, Notice } from "@/types/dashboard";
-import { DashboardError, dashboardKeys, requestTimeoutMs } from "./dashboard";
+import {
+  DashboardError,
+  dashboardKeys,
+  requestTimeoutMs,
+  timeNotice,
+} from "./dashboard";
 
 export const writeKey = (userId: string) => ["task-write", userId] as const;
 export const taskKey = (userId: string, id?: string) =>
@@ -111,6 +116,7 @@ async function writeTask(
     reopen: "DELETE",
     restore: "POST",
   }[write.action];
+  const startedAt = performance.now();
   const response = await fetch(url + suffix, {
     method,
     signal: AbortSignal.timeout(requestTimeoutMs),
@@ -122,7 +128,8 @@ async function writeTask(
   });
   if (!response.ok) throw new DashboardError(response.status);
   if (write.action === "delete") {
+    const receivedAt = performance.now();
     const { notice } = await response.json();
-    return notice;
+    return timeNotice(notice, startedAt, receivedAt);
   }
 }

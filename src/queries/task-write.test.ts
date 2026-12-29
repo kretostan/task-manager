@@ -74,14 +74,14 @@ it("handles an empty list and distinguishes page size from total", () => {
 
 const params = { status: "all" } as const;
 const queryKey = dashboardKeys.view("u", params);
-function deleted(id: string) {
-  const occurredAtMs = Date.now();
+function deleted(id: string, occurredAtMs = Date.now()) {
   return Response.json({
     notice: {
       id,
       title: "Test",
       kind: "deleted",
       occurredAtMs,
+      serverNowMs: occurredAtMs,
       expiresAtMs: occurredAtMs + 10000,
     },
   });
@@ -289,3 +289,20 @@ it.each([deletion("9"), { action: "complete", id: "9" } as const])(
     client.clear();
   },
 );
+
+it("uses the deletion timestamp even when the device clock is ahead", async () => {
+  const client = new QueryClient();
+  client.setQueryData(queryKey, dashboard());
+  const response = deleted("9", Date.now() - 60_000);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+  vi.stubGlobal("performance", { now: () => 500 });
+  const mutation = new MutationObserver(
+    client,
+    taskWriteOptions(client, "u", "9"),
+  );
+  await mutation.mutate(deletion("9"));
+  expect(
+    client.getQueryData<DashboardData>(queryKey)?.notices[0].deadlineMs,
+  ).toBe(10500);
+  client.clear();
+});
