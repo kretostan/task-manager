@@ -5,12 +5,12 @@ import type { UserMethods, UserRecord } from "@/types/backend";
 type UserModel = Model<UserRecord, object, UserMethods>;
 
 const userSchema = new Schema<UserRecord, UserModel, UserMethods>({
-  provider: { type: String, required: true, default: "local" },
-  providerId: String,
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
-  password: String,
+  password: { type: String, select: false },
   emailVerifiedAt: { type: Date, default: null },
+  termsAcceptedAt: Date,
+  activationDeadline: Date,
   verificationTokenHash: String,
   verificationTokenExpiresAt: Date,
   sessionVersion: { type: Number, default: 0 },
@@ -28,6 +28,13 @@ const userSchema = new Schema<UserRecord, UserModel, UserMethods>({
   },
 });
 
+userSchema.index({ verificationTokenHash: 1 }, { sparse: true });
+userSchema.index({ resetTokenHash: 1 }, { sparse: true });
+userSchema.index(
+  { activationDeadline: 1 },
+  { expireAfterSeconds: 0, partialFilterExpression: { emailVerifiedAt: null } },
+);
+
 userSchema.index(
   { "oauthAccounts.provider": 1, "oauthAccounts.providerAccountId": 1 },
   {
@@ -39,19 +46,15 @@ userSchema.index(
   },
 );
 
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next();
-  if (!this.password) return next();
-
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-  next();
-});
+export function hashPassword(password: string) {
+  return bcrypt.hash(password, 10);
+}
 
 userSchema.methods.comparePassword = async function (password: string) {
   if (!this.password) return false;
-  return await bcrypt.compare(password, this.password);
+  return bcrypt.compare(password, this.password);
 };
 
-export const User = (models.User ||
-  model<UserRecord, UserModel>("User", userSchema)) as UserModel;
+export const User =
+  (models.User as UserModel) ||
+  model<UserRecord, UserModel>("User", userSchema);

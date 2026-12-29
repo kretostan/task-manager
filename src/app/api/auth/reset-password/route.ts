@@ -1,35 +1,33 @@
-import { createHash } from "node:crypto";
-import bcrypt from "bcryptjs";
 import { type NextRequest, NextResponse } from "next/server";
-import { resetPasswordSchema } from "@/dto/auth";
+import { passwordLinkSchema } from "@/dto/auth";
+import { activeReset, hashToken } from "@/lib/auth/tokens";
 import { connectDB } from "@/lib/database";
-import { User } from "@/models/user";
+import { allowed, tooManyRequests } from "@/lib/rate-limit";
+import { hashPassword, User } from "@/models/user";
 
 export async function POST(request: NextRequest) {
   const body: unknown = await request.json().catch(() => null);
-  const result = resetPasswordSchema.safeParse(body);
+  const result = passwordLinkSchema.safeParse(body);
   if (!result.success) {
     return NextResponse.json({ error: "Invalid reset data" }, { status: 400 });
   }
 
   try {
-    const tokenHash = createHash("sha256")
-      .update(result.data.token)
-      .digest("hex");
-    const passwordHash = await bcrypt.hash(result.data.password, 10);
     await connectDB();
-    const update = await User.updateOne(
-      {
-        resetTokenHash: tokenHash,
-        resetTokenExpiresAt: { $gt: new Date() },
-        emailVerifiedAt: { $ne: null },
-      },
-      {
-        $set: { password: passwordHash },
-        $unset: { resetTokenHash: "", resetTokenExpiresAt: "" },
-        $inc: { sessionVersion: 1 },
-      },
-    );
+    const tokenHash = hashToken(result.data.token);
+    if (!(await allowed("reset-password", tokenHash))) return tooManyRequests();
+    if (!(await User.exists(activeReset(tokenHash)))) {
+      return NextResponse.json(
+        { error: "Invalid or expired link" },
+        { status: 400 },
+      );
+    }
+    const passwordHash = await hashPassword(result.data.password);
+    const update = await User.updateOne(activeReset(tokenHash), {
+      $set: { password: passwordHash },
+      $unset: { resetTokenHash: "", resetTokenExpiresAt: "" },
+      $inc: { sessionVersion: 1 },
+    });
     if (!update.matchedCount) {
       return NextResponse.json(
         { error: "Invalid or expired link" },

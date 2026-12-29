@@ -1,20 +1,13 @@
 import type { Types } from "mongoose";
-
-export interface RegisterRequestBody {
-  name: string;
-  email: string;
-  password: string;
-  confirmPassword: string;
-  agreeTerms: boolean;
-}
+import type { CreateTaskDto, TaskStatus } from "@/dto/task";
 
 export interface UserRecord {
-  provider: string;
-  providerId?: string;
   name: string;
   email: string;
   password?: string;
   emailVerifiedAt?: Date | null;
+  termsAcceptedAt?: Date;
+  activationDeadline?: Date;
   verificationTokenHash?: string;
   verificationTokenExpiresAt?: Date;
   sessionVersion?: number;
@@ -30,12 +23,9 @@ export interface UserMethods {
   comparePassword(password: string): Promise<boolean>;
 }
 
-export interface TaskRecord {
-  title: string;
-  description: string;
-  priority?: string;
-  status?: "in-progress" | "completed";
-  dueDate?: string;
-  dueTime?: string;
+export interface TaskRecord extends CreateTaskDto {
+  status: TaskStatus;
   user: Types.ObjectId;
+  completedAt?: Date;
+  deletedAt?: Date;
 }
