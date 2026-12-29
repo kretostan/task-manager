@@ -21,7 +21,11 @@ export default async function ContactPage() {
       ) : (
         <p>
           Use the contact details on{" "}
-          <a href="https://github.com/Kretostan">
+          <a
+            href="https://github.com/Kretostan"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             the maintainer’s GitHub profile
           </a>{" "}
           to request a private channel for account, privacy or deletion
@@ -35,7 +39,11 @@ export default async function ContactPage() {
       <h2>Feedback and bug reports</h2>
       <p>
         Visit the{" "}
-        <a href="https://github.com/Kretostan/task-manager">
+        <a
+          href="https://github.com/Kretostan/task-manager"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           TaskManager project on GitHub
         </a>
         . Include the steps to reproduce the issue and your browser version.
