@@ -41,7 +41,9 @@ export function taskWriteOptions(
     networkMode: "always",
     retry: false,
     mutationFn: (write: TaskWrite) => writeTask(userId, write),
-    onSuccess: (notice, write) => {
+    onSuccess: async (notice, write) => {
+      // An inactive tab may still be fetching a pre-write snapshot.
+      await client.cancelQueries({ queryKey });
       // Only confirmed changes enter the cache. A failed operation never
       // restores an older snapshot over another task's successful write.
       if (write.action === "delete") {

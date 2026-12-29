@@ -263,3 +263,29 @@ it("does not undo a successful DELETE if the following GET fails", async () => {
   stop();
   client.clear();
 });
+
+it.each([deletion("9"), { action: "complete", id: "9" } as const])(
+  "discards an unfinished prefetch after $action without cancelling another account",
+  async (write) => {
+    const client = new QueryClient();
+    const other = dashboardKeys.view("other", params);
+    let resolve!: (value: DashboardData) => void;
+    const slow = new Promise<DashboardData>((done) => {
+      resolve = done;
+    });
+    const pending = [queryKey, other].map((key) =>
+      client.prefetchQuery({ queryKey: key, queryFn: () => slow }),
+    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(deleted("9")));
+    const mutation = new MutationObserver(
+      client,
+      taskWriteOptions(client, "u", "9"),
+    );
+    await mutation.mutate(write);
+    resolve(dashboard());
+    await Promise.all(pending);
+    expect(client.getQueryData(queryKey)).toBeUndefined();
+    expect(client.getQueryData(other)).toEqual(dashboard());
+    client.clear();
+  },
+);
