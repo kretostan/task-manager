@@ -5,12 +5,12 @@ services:
       dockerfile: containers/Dockerfile
       target: dev
     ports:
-      - "5173:3000"
+      - "3000:3000"
     env_file:
-      - ../.env
+      - ../.env.development
     environment:
       - NODE_ENV=development
-      - NEXTAUTH_URL=http://localhost:5173
+      - NEXTAUTH_URL=http://localhost:3000
     volumes:
       - ../src:/app/src
     healthcheck:
