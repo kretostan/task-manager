@@ -1,0 +1,47 @@
+### Najpierw zaloguj się przez auth.http. Użyj wyłącznie konta testowego.
+GET {{host}}/auth/session
+
+> {%
+  client.global.set("accountId", response.body.user.id);
+%}
+
+### Zmień hasło. Po zmianie zaloguj się ponownie.
+POST {{host}}/account
+Origin: {{origin}}
+X-Dashboard-Owner: {{accountId}}
+Content-Type: application/json
+
+{"action":"password","currentPassword":"{{currentPassword}}","password":"{{newPassword}}","confirmPassword":"{{newPassword}}"}
+
+### Zatwierdź zmianę w starej skrzynce, następnie w nowej.
+POST {{host}}/account
+Origin: {{origin}}
+X-Dashboard-Owner: {{accountId}}
+Content-Type: application/json
+
+{"action":"email","email":"{{newEmail}}"}
+
+### Poproś o link do odłączenia GitHuba.
+POST {{host}}/account
+Origin: {{origin}}
+X-Dashboard-Owner: {{accountId}}
+Content-Type: application/json
+
+{"action":"disconnect","provider":"github"}
+
+### Poproś o link do usunięcia konta. Samo żądanie nie usuwa danych.
+POST {{host}}/account
+Origin: {{origin}}
+X-Dashboard-Owner: {{accountId}}
+Content-Type: application/json
+
+{"action":"delete"}
+
+### Potwierdź tylko wybraną operację. Dla usuwania skutek jest nieodwracalny.
+# Ustaw accountToken z aktualnego linku w prywatnych zmiennych klienta HTTP.
+POST {{host}}/account
+Origin: {{origin}}
+X-Dashboard-Owner: {{accountId}}
+Content-Type: application/json
+
+{"action":"confirm","token":"{{accountToken}}"}

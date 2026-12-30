@@ -30,8 +30,8 @@ export default function PrivacyPage() {
         We use cookies for sign-in sessions, request verification, redirects and
         account linking. To limit repeated requests, we store short-lived
         counters keyed by a protected digest of the relevant email address,
-        token or, when configured, IP address. Counters expire within 15
-        minutes.
+        account identifier, token or, when configured, IP address. Counters
+        expire within 15 minutes.
       </p>
       <h2>Retention</h2>
       <p>
@@ -40,15 +40,31 @@ export default function PrivacyPage() {
         one hour. Replacing or using a link invalidates it.
       </p>
       <p>
+        For account changes we store the request type, a hash of the
+        confirmation token, its expiry and, when needed, the proposed email
+        address or provider. Each link expires after one hour. The latest
+        request can remain on the account until completed, replaced or cleared
+        by a password change or account deletion.
+      </p>
+      <p>
         We keep active account information and tasks to provide the service.
         Deleted tasks can be restored for 10 seconds. Automatic database cleanup
         of expired accounts, deleted tasks and counters runs periodically, so
-        physical removal may happen later.
+        physical removal may happen later. If confirmed account deletion is
+        interrupted, the service retries cleanup at startup and every 15 minutes
+        while running.
       </p>
       <h2>Your choices</h2>
       <p>
-        You can edit and delete tasks on your dashboard. To request a copy,
-        correction or deletion of your data, or to raise a privacy concern,{" "}
+        You can edit and delete tasks on your dashboard. In{" "}
+        <Link href="/account">Account settings</Link> you can change your email,
+        manage sign-in methods or permanently delete your account and all tasks.
+        Changing email requires access to both inboxes. Disconnecting a provider
+        or deleting an account requires confirmation from your current inbox.
+      </p>
+      <p>
+        To request a copy or correction of your data, get help with deletion or
+        raise a privacy concern,{" "}
         <Link href="/contact">contact the maintainer</Link>.
       </p>
     </>

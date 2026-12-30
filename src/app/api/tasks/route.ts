@@ -7,6 +7,7 @@ import { ownerHeader } from "@/lib/dashboard-session";
 import { requireSession } from "@/lib/require-session";
 import { getDashboard } from "@/lib/server/get-dashboard";
 import { Task } from "@/models/task";
+import { User } from "@/models/user";
 
 export async function GET(request: Request) {
   const { session, response } = await requireSession(request);
@@ -55,6 +56,13 @@ export async function POST(request: Request) {
   try {
     const task = new Task({ ...result.data, user: session.user.id });
     await task.save();
+    // A deletion may have started after the session check and swept tasks already.
+    if (
+      !(await User.exists({ _id: session.user.id, deleting: { $ne: true } }))
+    ) {
+      await Task.deleteOne({ _id: task._id, user: session.user.id });
+      return NextResponse.json({ error: "Account closed" }, { status: 401 });
+    }
     return NextResponse.json(
       {
         success: true,

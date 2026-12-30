@@ -12,6 +12,7 @@ vi.mock("@/models/task", () => ({
 
 const session = {
   user: { id: "user-id-1", email: "jan@example.com", name: "Jan" },
+  sessionVersion: 0,
   expires: "2099-01-01",
 };
 const id = "0123456789abcdef01234567";

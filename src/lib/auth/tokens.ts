@@ -14,6 +14,7 @@ export function activeVerification(hash: string) {
 
 export function activeReset(hash: string) {
   return {
+    deleting: { $ne: true },
     resetTokenHash: hash,
     resetTokenExpiresAt: { $gt: new Date() },
     emailVerifiedAt: { $ne: null },
@@ -24,7 +25,7 @@ export function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export function generateToken(purpose: TokenPurpose) {
+export function generateToken(purpose: TokenPurpose | "account") {
   const token = randomBytes(32).toString("hex");
   const hours = purpose === "verification" ? 24 : 1;
   return {

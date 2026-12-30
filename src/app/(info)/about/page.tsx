@@ -23,7 +23,8 @@ export default function AboutPage() {
         to 18 tasks at a time. The totals cover your entire list.
       </p>
       <p>
-        <Link href="/dashboard">Open your dashboard</Link> or{" "}
+        <Link href="/dashboard">Open your dashboard</Link>,{" "}
+        <Link href="/account">manage your account</Link> or{" "}
         <Link href="/contact">get in touch</Link>.
       </p>
     </>

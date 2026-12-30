@@ -13,6 +13,14 @@ export interface UserRecord {
   sessionVersion?: number;
   resetTokenHash?: string;
   resetTokenExpiresAt?: Date;
+  deleting?: boolean;
+  accountChange?: {
+    action: "email" | "verifyEmail" | "delete" | "disconnect";
+    hash: string;
+    expiresAt: Date;
+    email?: string;
+    provider?: string;
+  };
   oauthAccounts?: {
     provider: string;
     providerAccountId: string;

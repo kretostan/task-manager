@@ -105,11 +105,11 @@ const UserNavigation = ({ user }: UserNavigationProps) => {
             </li>
             <li>
               <Link
-                href="/auth/connect"
+                href="/account"
                 onClick={() => setOpen(false)}
                 className={itemClass}
               >
-                Connect accounts
+                Account settings
               </Link>
             </li>
             <li className="mt-1 border-t border-primary/10 pt-2">

@@ -18,7 +18,7 @@ export function isOAuthProvider(
 export async function oauthSignIn(
   account: Account,
   profile: AuthUser,
-  linkUserId?: string,
+  link?: { id: string; sessionVersion: number },
 ) {
   const { provider, providerAccountId } = account;
   if (
@@ -37,30 +37,38 @@ export async function oauthSignIn(
       emailVerifiedAt: null,
       activationDeadline: { $lte: new Date() },
     });
-  if (linkUserId) {
+  if (link) {
     try {
       // The unique multikey index prevents linking an identity to two users.
       await User.init();
       await clearExpiredIdentity();
       const result = await User.updateOne(
-        { _id: linkUserId, emailVerifiedAt: { $ne: null } },
+        {
+          _id: link.id,
+          sessionVersion: link.sessionVersion,
+          deleting: { $ne: true },
+          emailVerifiedAt: { $ne: null },
+        },
         { $addToSet: { oauthAccounts: identity } },
         { runValidators: true },
       );
       return result.matchedCount
-        ? "/auth/connect?connected=true"
-        : "/auth/connect?error=failed";
+        ? "/account?connected=true"
+        : "/account?error=failed";
     } catch (error) {
       if (error instanceof mongo.MongoServerError && error.code === 11000) {
-        return "/auth/connect?error=already-linked";
+        return "/account?error=already-linked";
       }
-      return "/auth/connect?error=failed";
+      return "/account?error=failed";
     }
   }
 
   const user = await User.findOne(accountFilter)
-    .select("name email emailVerifiedAt sessionVersion activationDeadline")
+    .select(
+      "name email emailVerifiedAt sessionVersion activationDeadline deleting",
+    )
     .lean();
+  if (user?.deleting) return false;
   if (user?.emailVerifiedAt) {
     // Without an adapter NextAuth passes this same profile to the JWT callback.
     profile.id = user._id.toString();

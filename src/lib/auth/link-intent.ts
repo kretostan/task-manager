@@ -9,7 +9,7 @@ import { authOptions } from "./options";
 
 const cookie = { name: "oauth-link", path: "/api/auth/callback" };
 const maxAge = 15 * 60;
-const failed = "/auth/connect?error=failed";
+const failed = "/account?error=failed";
 
 export async function beginConnection(
   request: NextRequest,
@@ -40,7 +40,12 @@ export async function beginConnection(
   const value = await encode({
     secret: serverConfig().NEXTAUTH_SECRET,
     salt: cookie.name,
-    token: { sub: session.user.id, provider, state },
+    token: {
+      sub: session.user.id,
+      provider,
+      state,
+      sessionVersion: session.sessionVersion,
+    },
     maxAge,
   });
   store.set({
@@ -77,18 +82,22 @@ export async function finishConnection(
           !session ||
           !link ||
           link.sub !== session.user.id ||
+          link.sessionVersion !== session.sessionVersion ||
           link.provider !== provider ||
           account?.provider !== provider ||
           link.state !== request.nextUrl.searchParams.get("state")
         ) {
-          return "/auth/connect?error=expired";
+          return "/account?error=expired";
         }
-        return oauthSignIn(account, user, session.user.id);
+        return oauthSignIn(account, user, {
+          id: session.user.id,
+          sessionVersion: session.sessionVersion,
+        });
       },
     },
   });
   // Provider cancellation and callback failures otherwise go to the login page.
-  if (!response.headers.get("location")?.startsWith("/auth/connect?")) {
+  if (!response.headers.get("location")?.startsWith("/account?")) {
     response.headers.set("location", failed);
   }
   return response;

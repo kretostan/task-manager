@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { User } from "@/models/user";
+import { finishDeletion } from "./auth/delete-account";
 import { ownerHeader, sessionChanged } from "./dashboard-session";
 import { connectDB } from "./database";
 import { serverConfig } from "./env";
@@ -27,8 +28,13 @@ export async function getSession() {
   // Keep database failures outside NextAuth's invalid-token catch block.
   await connectDB();
   const user = await User.findById(token.sub)
-    .select("name email sessionVersion emailVerifiedAt")
+    .select("name email sessionVersion emailVerifiedAt deleting")
     .lean();
+  if (user?.deleting) {
+    // Resume an already confirmed deletion if a previous cleanup was interrupted.
+    await finishDeletion(token.sub);
+    return null;
+  }
   if (
     !user?.emailVerifiedAt ||
     (user.sessionVersion ?? 0) !== token.sessionVersion ||
@@ -38,6 +44,7 @@ export async function getSession() {
     return null;
   return {
     user: { id: token.sub, name: user.name.trim(), email: user.email.trim() },
+    sessionVersion: token.sessionVersion,
     expires: new Date(token.exp * 1000).toISOString(),
   };
 }

@@ -56,8 +56,24 @@ optional email provider, which declares a different Nodemailer peer range.
   and can be requested once per minute. Password reset links last one hour.
   Only the latest link can be used, once. Resetting the password invalidates
   existing sessions.
-- To link another provider, sign in first and select **Connect accounts**.
-  Accounts are not merged based on matching email addresses.
+- Open **Account settings** (`/account`) from the user menu. Local accounts
+  can change their password by entering the current password. OAuth-only users
+  manage passwords with their provider. Connecting a provider does not merge
+  accounts with matching email addresses. Disconnecting requires another
+  available sign-in method and removes every link to that provider.
+- To change your email, approve the new address in your current inbox, then
+  verify the new inbox. Disconnecting a provider or deleting an account
+  requires confirmation in your current inbox. Sign in to the requesting
+  account and explicitly confirm each step. Each link lasts one hour. Only
+  the latest account settings link works. Changing a password or email, or
+  disconnecting a provider, invalidates existing sessions and reset links.
+- **Delete account** permanently removes the profile, linked identities and
+  all tasks, including those still eligible for Undo. Confirmed accounts are
+  marked for deletion before removing tasks. If cleanup is interrupted, each
+  running Node.js server retries confirmed deletions at startup and every
+  15 minutes. A session check with an existing cookie can also resume cleanup.
+  A pending email request alone never triggers deletion. See `http/account.http`
+  for authenticated request examples.
 - The dashboard opens on **In Progress**. **In Progress** and **All** show the
   newest tasks first. **Completed** shows the most recently completed tasks
   first. Each view shows up to 18 tasks per page; statistics cover all tasks.

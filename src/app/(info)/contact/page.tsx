@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { serverConfig } from "@/lib/env";
 
@@ -11,6 +12,11 @@ export default async function ContactPage() {
       <h1>Contact</h1>
       <p>TaskManager is maintained by Jakub Kret.</p>
       <h2>Account and privacy requests</h2>
+      <p>
+        Visit <Link href="/account">Account settings</Link> to change your email
+        or password, manage connected accounts or delete your account. If you
+        cannot access your inbox or need help, use the contact details below.
+      </p>
       {CONTACT_EMAIL ? (
         <p>
           For help with your account, access to your data, corrections or
@@ -33,8 +39,8 @@ export default async function ContactPage() {
         </p>
       )}
       <p>
-        Never send a password, sign-in cookie or a verification or password
-        reset link.
+        Never share a password, sign-in cookie, password reset link or account
+        confirmation link.
       </p>
       <h2>Feedback and bug reports</h2>
       <p>

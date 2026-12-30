@@ -8,6 +8,8 @@ import { serverConfig } from "./env";
 const limits = {
   login: 10,
   register: 5,
+  account: 10,
+  "account-mail": 5,
   verification: 5,
   reset: 5,
   "reset-password": 5,

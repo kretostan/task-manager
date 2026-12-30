@@ -1,8 +1,34 @@
 import nodemailer from "nodemailer";
-import type { TokenPurpose } from "./auth/tokens";
 import { serverConfig, smtpConfig } from "./env";
 
 const messages = {
+  email: {
+    path: "/account",
+    subject: "Approve your email change",
+    action: "Review email change",
+    details:
+      "Check the proposed address before approving. You will also need to verify the new inbox.",
+  },
+  verifyEmail: {
+    path: "/account",
+    subject: "Verify your new email address",
+    action: "Review new email address",
+    details:
+      "Confirm this address to finish updating your TaskManager account.",
+  },
+  disconnect: {
+    path: "/account",
+    subject: "Review a sign-in method removal",
+    action: "Review connected account",
+    details: "Confirm only if you requested to disconnect this sign-in method.",
+  },
+  delete: {
+    path: "/account",
+    subject: "Confirm permanent account deletion",
+    action: "Review account deletion",
+    details:
+      "Confirming permanently deletes your TaskManager account and all tasks. This cannot be undone.",
+  },
   verification: {
     path: "/auth/verify-email",
     subject: "Verify your email address",
@@ -42,10 +68,15 @@ let transport: ReturnType<typeof createTransport> | undefined;
 
 export async function sendAuthEmail(
   to: string,
-  purpose: TokenPurpose,
+  purpose: keyof typeof messages,
   token: string,
 ) {
   const { path, subject, action, details } = messages[purpose];
+  const info =
+    path === "/account"
+      ? details +
+        " Sign in to the requesting account before opening this link. It expires in one hour. Ignore this message if you did not request it."
+      : details;
   const url = new URL(path, serverConfig().NEXTAUTH_URL);
   url.searchParams.set("token", token);
   transport ??= createTransport();
@@ -53,7 +84,7 @@ export async function sendAuthEmail(
     from: smtpConfig().SMTP_FROM,
     to,
     subject,
-    text: `${action}: ${url}\n\n${details}`,
-    html: `<p><a href="${url}">${action}</a></p><p>${details}</p>`,
+    text: `${action}: ${url}\n\n${info}`,
+    html: `<p><a href="${url}">${action}</a></p><p>${info}</p>`,
   });
 }

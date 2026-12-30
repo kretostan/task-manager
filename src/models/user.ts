@@ -16,6 +16,23 @@ const userSchema = new Schema<UserRecord, UserModel, UserMethods>({
   sessionVersion: { type: Number, default: 0 },
   resetTokenHash: String,
   resetTokenExpiresAt: Date,
+  deleting: Boolean,
+  accountChange: {
+    type: new Schema(
+      {
+        action: {
+          type: String,
+          required: true,
+          enum: ["email", "verifyEmail", "delete", "disconnect"],
+        },
+        hash: { type: String, required: true },
+        expiresAt: { type: Date, required: true },
+        email: String,
+        provider: String,
+      },
+      { _id: false },
+    ),
+  },
   oauthAccounts: {
     type: [
       {
@@ -28,6 +45,10 @@ const userSchema = new Schema<UserRecord, UserModel, UserMethods>({
   },
 });
 
+userSchema.index(
+  { deleting: 1 },
+  { partialFilterExpression: { deleting: true } },
+);
 userSchema.index({ verificationTokenHash: 1 }, { sparse: true });
 userSchema.index({ resetTokenHash: 1 }, { sparse: true });
 userSchema.index(

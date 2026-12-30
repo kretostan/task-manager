@@ -25,7 +25,11 @@ export async function requestAuthLink(request: Request, purpose: TokenPurpose) {
     const expiryKey = `${purpose}TokenExpiresAt` as const;
     const eligibility =
       purpose === "reset"
-        ? { emailVerifiedAt: { $ne: null }, password: { $type: "string" } }
+        ? {
+            deleting: { $ne: true },
+            emailVerifiedAt: { $ne: null },
+            password: { $type: "string" },
+          }
         : {
             emailVerifiedAt: null,
             activationDeadline: { $gt: new Date() },

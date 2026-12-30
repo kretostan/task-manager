@@ -10,10 +10,15 @@ vi.mock("@/lib/require-session", () => ({
 
 vi.mock("@/lib/server/get-dashboard", () => ({ getDashboard: vi.fn() }));
 
+vi.mock("@/models/user", () => ({
+  User: { exists: vi.fn().mockResolvedValue(true) },
+}));
+const remove = vi.hoisted(() => vi.fn());
 const save = vi.hoisted(() => vi.fn());
 vi.mock("@/models/task", () => ({
   Task: vi.fn(
     class Task {
+      static deleteOne = remove;
       _id = "created-id";
       save = save;
     },
@@ -24,6 +29,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/require-session";
 import { getDashboard } from "@/lib/server/get-dashboard";
 import { Task } from "@/models/task";
+import { User } from "@/models/user";
 import { GET, POST } from "./route";
 
 const mockSession = () => {
@@ -34,6 +40,7 @@ const mockSession = () => {
         email: "jan@example.com",
         name: "Jan Testowy",
       },
+      sessionVersion: 0,
       expires: "2099-01-01",
     },
     response: null,
@@ -146,6 +153,17 @@ describe("POST /api/tasks", () => {
       });
     },
   );
+
+  it("removes a new task if its owner closed the account during the write", async () => {
+    mockSession();
+    vi.mocked(User.exists).mockResolvedValueOnce(null);
+    const response = await POST(request.clone());
+    expect(response.status).toBe(401);
+    expect(remove).toHaveBeenCalledWith({
+      _id: "created-id",
+      user: "user-id-1",
+    });
+  });
 
   it("creates and saves a task with the logged-in user's ID", async () => {
     mockSession();
