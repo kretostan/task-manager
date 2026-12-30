@@ -33,6 +33,7 @@ export const authOptions: NextAuthOptions = {
           const user = await User.findOne({ email }).select("+password");
           if (
             !user?.emailVerifiedAt ||
+            user.deleting ||
             !user.password ||
             !(await user.comparePassword(password))
           )
@@ -63,7 +64,7 @@ export const authOptions: NextAuthOptions = {
       if (account?.type === "credentials") return true;
       if (account?.type !== "oauth") return false;
       try {
-        if (await getSession()) return "/auth/connect?error=expired";
+        if (await getSession()) return "/account?error=expired";
         return await oauthSignIn(account, user);
       } catch {
         console.error("Error signing in with OAuth");
