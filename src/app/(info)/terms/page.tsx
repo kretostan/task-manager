@@ -34,9 +34,17 @@ export default function TermsPage() {
         TaskManager.
       </p>
       <p>
-        To close your account and request removal of your data,{" "}
-        <Link href="/contact">contact the maintainer</Link>. You may need to
-        confirm ownership of the account.
+        To close your account, open{" "}
+        <Link href="/account">Account settings</Link>, choose Delete account and
+        request a confirmation email. Open the link while signed in and confirm
+        permanent deletion. This removes your TaskManager profile, linked
+        sign-ins and all tasks, including tasks still within the undo period.
+        You cannot undo account deletion. Your accounts with external sign-in
+        providers are unaffected.
+      </p>
+      <p>
+        If you cannot access your account or inbox,{" "}
+        <Link href="/contact">contact the maintainer</Link> for help.
       </p>
     </>
   );
