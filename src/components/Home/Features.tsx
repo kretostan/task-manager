@@ -1,56 +1,46 @@
 import FeatureCard from "./FeatureCard";
 
-const Features = () => {
+export default function Features() {
   return (
     <section
       id="features"
-      className="flex justify-center bg-neutral/30 w-screen text-center"
+      className="w-full scroll-mt-24 bg-neutral/30 text-center"
     >
-      <div className="flex flex-col items-center gap-16 px-4 md:px-0 py-28 max-w-[1200px]">
-        <div className="flex flex-col gap-8 px-3">
-          <h2 className="title-gradient text-4xl font-bold">
-            Powerful Features
-          </h2>
-          <h3 className="text-lg opacity-70">
-            Everything you need to manage tasks efficiently and boost your
-            team&apos;s productivity
-          </h3>
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-10">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-12 py-20 md:px-8">
+        <h2 className="text-4xl font-bold">Features</h2>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <FeatureCard
             icon="📋"
-            title="Smart Task Organization"
-            description="Organize tasks with priorities, categories, tags, and custom workflows. Never lose track of important deadlines again."
+            title="Task management"
+            description="Write down a task, add details and mark it complete. Deleted by mistake? Undo it within 10 seconds."
           />
           <FeatureCard
-            icon="👥"
-            title="Team Collaboration"
-            description="Assign tasks, share progress, and communicate seamlessly. Built for teams that work better together."
+            icon="🎯"
+            title="Priority levels"
+            description="Use High, Medium and Low labels to spot the work that matters most."
+          />
+          <FeatureCard
+            icon="📅"
+            title="Due dates"
+            description="Choose a date and an optional time. See what’s due today or tomorrow at a glance."
           />
           <FeatureCard
             icon="📊"
-            title="Progress Tracking"
-            description="Visual progress bars, completion rates, and insightful analytics to keep your projects on track."
-          />
-          <FeatureCard
-            icon="🔔"
-            title="Smart Notifications"
-            description="Get notified about important deadlines, updates, and changes. Stay informed without being overwhelmed."
+            title="Progress tracking"
+            description="See your total, completed and remaining tasks, plus your completion rate across all pages."
           />
           <FeatureCard
             icon="📱"
-            title="Cross-Platform Sync"
-            description="Access your tasks anywhere, anytime. Perfect synchronization across desktop, mobile, and tablet devices."
+            title="Access anywhere"
+            description="Sign in from a phone, tablet or computer to open the same personal task list."
           />
           <FeatureCard
             icon="🔒"
-            title="Secure & Private"
-            description="Enterprise-grade security with end-to-end encryption. Your data stays private and protected."
+            title="Account security"
+            description="Verify your email, recover your password and connect supported sign-in providers to your account."
           />
         </div>
       </div>
     </section>
   );
-};
-
-export default Features;
+}

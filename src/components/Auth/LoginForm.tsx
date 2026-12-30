@@ -1,39 +1,77 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
+import { z } from "zod";
 import AuthMessage from "@/components/Auth/AuthMessage";
+import { type LoginDto, loginSchema } from "@/dto/auth";
+import FormField from "../UI/FormField";
 import PrimaryButton from "../UI/PrimaryButton";
-import Checkbox from "./Checkbox";
-import ForgotPassword from "./ForgotPassword";
-import FormField from "./FormField";
 
-const Login = () => {
+const LoginForm = () => {
   const [error, setError] = useState<string>("");
+  const [pending, setPending] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<keyof LoginDto, string[]>>
+  >({});
   const router = useRouter();
 
-  const handleSignIn = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSignIn = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
-    const email = (form.elements.namedItem("email") as HTMLInputElement).value;
-    const password = (form.elements.namedItem("password") as HTMLInputElement)
-      .value;
-    const response = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
-    if (!response?.ok) {
-      setError("Invalid credentials");
-    } else {
-      router.push("/dashboard");
+    if (pending) return;
+    const form = new FormData(event.currentTarget);
+    setError("");
+    const result = loginSchema.safeParse(Object.fromEntries(form));
+    if (!result.success) {
+      setFieldErrors(z.flattenError(result.error).fieldErrors);
+      return;
+    }
+    setFieldErrors({});
+    setPending(true);
+    try {
+      const response = await signIn("credentials", {
+        ...result.data,
+        redirect: false,
+        callbackUrl: "/dashboard",
+      });
+      if (
+        response?.ok &&
+        !response.error &&
+        response.url &&
+        new URL(response.url, window.location.origin).pathname === "/dashboard"
+      ) {
+        router.replace("/dashboard");
+        router.refresh();
+      } else if (response?.error === "TooManyRequests") {
+        setError("Too many attempts. Please try again later.");
+      } else if (response?.error === "CredentialsSignin") {
+        setError("Invalid email or password.");
+      } else {
+        setError("Unable to sign in. Please try again.");
+      }
+    } catch {
+      setError("Unable to sign in. Please try again.");
+    } finally {
+      setPending(false);
     }
   };
 
   return (
-    <form onSubmit={handleSignIn} className="flex flex-col gap-6 w-full">
+    <form
+      method="post"
+      onSubmit={handleSignIn}
+      noValidate
+      className="flex flex-col gap-6 w-full"
+    >
       {error.length > 0 && <AuthMessage>{error}</AuthMessage>}
-      <FormField name="email" type="email" placeholder="Enter your email">
+      <FormField
+        name="email"
+        type="email"
+        autoComplete="username"
+        placeholder="Enter your email"
+        error={fieldErrors.email?.[0]}
+      >
         Email Address
       </FormField>
       <FormField
@@ -41,16 +79,20 @@ const Login = () => {
         type="password"
         placeholder="Enter your password"
         isPassword={true}
+        autoComplete="current-password"
+        error={fieldErrors.password?.[0]}
       >
         Password
       </FormField>
-      <Checkbox name="rememberMe">Remember me</Checkbox>
-      <PrimaryButton className="py-3 w-full font-semibold">
-        Sign In
+      <PrimaryButton disabled={pending} className="py-3 w-full font-semibold">
+        {pending ? "Signing in..." : "Sign In"}
       </PrimaryButton>
-      <ForgotPassword />
+      <div className="flex flex-wrap justify-between gap-3 text-sm text-primary">
+        <Link href="/auth/forgot-password">Forgot your password?</Link>
+        <Link href="/auth/verification">Resend verification email</Link>
+      </div>
     </form>
   );
 };
 
-export default Login;
+export default LoginForm;

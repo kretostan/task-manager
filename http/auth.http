@@ -1,0 +1,22 @@
+### Rejestracja użytkownika
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Jan Testowy",
+  "email": "jan@example.com",
+  "agreeTerms": true
+}
+
+### Ustaw hasło, otwierając link w e-mailu, a następnie pobierz token CSRF
+GET {{host}}/auth/csrf
+
+> {%
+  client.global.set("csrfToken", response.body.csrfToken);
+%}
+
+### Logowanie
+POST {{host}}/auth/callback/credentials
+Content-Type: application/x-www-form-urlencoded
+
+csrfToken={{csrfToken}}&email=jan%40example.com&password=testowehaslo123&json=true

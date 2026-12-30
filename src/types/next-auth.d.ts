@@ -1,15 +1,17 @@
-import { DefaultSession } from "next-auth";
-import { IStats, ITask } from "@/types/common";
+import type { DefaultSession } from "next-auth";
+
+declare module "next-auth/jwt" {
+  interface JWT {
+    sessionVersion?: number;
+  }
+}
 
 declare module "next-auth" {
-  interface Session {
-    user: {
-      name?: string;
-      email?: string;
-      image?: string;
+  interface User {
+    sessionVersion?: number;
+  }
 
-      tasks?: ITask[];
-      stats?: IStats;
-    } & DefaultSession["user"];
+  interface Session {
+    user: { id: string; name: string; email: string } & DefaultSession["user"];
   }
 }

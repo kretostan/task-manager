@@ -4,7 +4,12 @@ services:
     environment:
       MONGO_URI: mongodb://ci:ci-password@mongodb:27017/task-manager-ci?authSource=admin
       NEXTAUTH_SECRET: ci-dummy-secret
-      NEXTAUTH_URL: http://localhost:8080
+      NEXTAUTH_URL: https://ci.example.com
+      SMTP_HOST: smtp.invalid
+      SMTP_PORT: 587
+      SMTP_USER: ci
+      SMTP_PASSWORD: ci-dummy-password
+      SMTP_FROM: ci@example.com
     depends_on:
       mongodb:
         condition: service_healthy
