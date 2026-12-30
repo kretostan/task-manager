@@ -12,7 +12,7 @@ export const emailSchema = z
 export const emailRequestSchema = z.object({ email: emailSchema });
 export const tokenSchema = z.string().regex(/^[a-f0-9]{64}$/, "Invalid link");
 
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .refine((value) => new TextEncoder().encode(value).length <= 72, {
     message: "Password must not exceed 72 bytes",

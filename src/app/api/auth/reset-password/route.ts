@@ -25,7 +25,11 @@ export async function POST(request: NextRequest) {
     const passwordHash = await hashPassword(result.data.password);
     const update = await User.updateOne(activeReset(tokenHash), {
       $set: { password: passwordHash },
-      $unset: { resetTokenHash: "", resetTokenExpiresAt: "" },
+      $unset: {
+        resetTokenHash: "",
+        resetTokenExpiresAt: "",
+        accountChange: "",
+      },
       $inc: { sessionVersion: 1 },
     });
     if (!update.matchedCount) {
