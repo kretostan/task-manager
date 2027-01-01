@@ -1,153 +1,98 @@
-"use client";
-import { motion } from "framer-motion";
-import { useState } from "react";
-import FormField from "@/components/Auth/FormField";
-import type { ITask } from "@/types/common";
+import FormField from "@/components/UI/FormField";
+import { type CreateTaskDto, priorities } from "@/dto/task";
+import { localDate } from "../useRelativeDates";
 
-type ModalFormType = {
-  newTask: ITask;
-  setNewTask: React.Dispatch<React.SetStateAction<ITask>>;
+type ModalFormProps = {
+  draft: CreateTaskDto;
+  update: (changes: Partial<CreateTaskDto>) => void;
+  fieldErrors: Partial<Record<keyof CreateTaskDto, string[]>>;
 };
 
-const ModalForm = ({ newTask, setNewTask }: ModalFormType) => {
-  const [activePriority, setActivePriority] = useState<string>("Low");
+const colors = {
+  High: { ring: "ring-warning-1 hover:bg-warning-1", selected: "bg-warning-1" },
+  Medium: { ring: "ring-warning hover:bg-warning", selected: "bg-warning" },
+  Low: { ring: "ring-success hover:bg-success", selected: "bg-success" },
+};
 
+const ModalForm = ({ draft, update, fieldErrors }: ModalFormProps) => {
   return (
-    <div className="flex flex-col gap-6 px-8 w-full text-sm font-semibold">
+    <div className="flex flex-col gap-6 px-4 sm:px-8 w-full text-sm font-semibold">
       <FormField
         name="title"
         type="text"
         placeholder="Enter task title"
-        value={newTask?.title}
-        onChange={(e) => {
-          setNewTask((prevState) => {
-            return { ...prevState, title: e.target.value };
-          });
-        }}
+        value={draft.title}
+        error={fieldErrors.title?.[0]}
+        onChange={(e) => update({ title: e.target.value })}
       >
-        <p className="text-white">Task Title</p>
+        Task Title
       </FormField>
       <FormField
-        textarea={true}
+        textarea
         name="description"
         type="text"
-        placeholder="Descripe your task in detail..."
-        value={newTask?.description}
-        onChange={(e) => {
-          setNewTask((prevState) => {
-            return { ...prevState, description: e.target.value };
-          });
-        }}
+        placeholder="Describe your task in detail..."
+        value={draft.description}
+        error={fieldErrors.description?.[0]}
+        onChange={(e) => update({ description: e.target.value })}
       >
-        <p className="text-white">Description</p>
+        Description
       </FormField>
-      <div className="flex flex-col gap-4">
-        <p className="text-sm font-semibold">Priority Level</p>
-        <div className="flex flex-col md:flex-row gap-4" key={activePriority}>
-          <motion.button
-            whileHover={{ backgroundColor: "var(--warning-1)" }}
-            type="button"
-            className={`flex flex-col py-2.5 w-full ${activePriority === "High" ? "bg-warning-1" : "bg-background"} ring-2 ring-warning-1 rounded-lg cursor-pointer`}
-            onClick={() => {
-              setActivePriority("High");
-              setNewTask((prevState) => {
-                return { ...prevState, priority: "High" };
-              });
-            }}
-          >
-            High
-          </motion.button>
-          <motion.button
-            whileHover={{ backgroundColor: "var(--warning)" }}
-            type="button"
-            className={`flex flex-col py-2.5 w-full ${activePriority === "Medium" ? "bg-warning" : "bg-background"} bg-background ring-2 ring-warning rounded-lg cursor-pointer`}
-            onClick={() => {
-              setActivePriority("Medium");
-              setNewTask((prevState) => {
-                return { ...prevState, priority: "Medium" };
-              });
-            }}
-          >
-            Medium
-          </motion.button>
-          <motion.button
-            whileHover={{ backgroundColor: "var(--success)" }}
-            type="button"
-            className={`flex flex-col py-2.5 w-full ${activePriority === "Low" ? "bg-success" : "bg-background"} bg-background ring-2 ring-success/30 rounded-lg cursor-pointer`}
-            onClick={() => {
-              setActivePriority("Low");
-              setNewTask((prevState) => {
-                return { ...prevState, priority: "Low" };
-              });
-            }}
-          >
-            Low
-          </motion.button>
+      <fieldset>
+        <legend className="mb-4">Priority Level</legend>
+        <div className="flex flex-col md:flex-row gap-4">
+          {priorities.map((priority) => (
+            <button
+              key={priority}
+              type="button"
+              aria-pressed={draft.priority === priority}
+              className={`py-2.5 w-full ring-2 rounded-lg cursor-pointer transition-colors ${colors[priority].ring} ${draft.priority === priority ? colors[priority].selected : "bg-background"}`}
+              onClick={() => update({ priority })}
+            >
+              {priority}
+            </button>
+          ))}
         </div>
-      </div>
-      <div className="flex flex-col md:flex-row gap-6">
-        <div className="flex flex-col md:flex-row items-center w-full gap-6 md:gap-4">
+        {fieldErrors.priority?.[0] && (
+          <p className="text-sm text-red-400">{fieldErrors.priority[0]}</p>
+        )}
+      </fieldset>
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-3">
           <FormField
             name="dueDate"
             type="date"
-            className="w-full"
-            value={newTask?.dueDate}
-            onChange={(e) => {
-              setNewTask((prevState) => {
-                return { ...prevState, dueDate: e.target.value };
-              });
-            }}
+            value={draft.dueDate}
+            error={fieldErrors.dueDate?.[0]}
+            onChange={(e) => update({ dueDate: e.target.value })}
           >
             Due Date
           </FormField>
-          <motion.button
+          <button
             type="button"
-            whileHover={{
-              y: -3,
-              backgroundColor: "var(--secondary)",
-            }}
-            className="mt-auto px-4 py-3 bg-tertiary rounded-lg w-full cursor-pointer"
-            onClick={() => {
-              setNewTask((prevTask) => {
-                return {
-                  ...prevTask,
-                  dueDate: new Date().toLocaleDateString("en-CA"),
-                };
-              });
-            }}
+            className="mt-auto px-4 py-3 bg-tertiary hover:bg-secondary rounded-lg w-full cursor-pointer"
+            onClick={() => update({ dueDate: localDate() })}
           >
             Today
-          </motion.button>
+          </button>
         </div>
-        <div className="flex flex-col md:flex-row items-center w-full gap-6 md:gap-4">
+        <div className="flex min-w-0 flex-col gap-3">
           <FormField
             name="dueTime"
             type="time"
-            className="w-full"
-            value={newTask?.dueTime}
-            onChange={(e) => {
-              setNewTask((prevState) => {
-                return { ...prevState, dueTime: e.target.value };
-              });
-            }}
+            value={draft.dueTime}
+            error={fieldErrors.dueTime?.[0]}
+            onChange={(e) => update({ dueTime: e.target.value })}
           >
             Due Time
           </FormField>
-          <motion.button
+          <button
             type="button"
-            whileHover={{
-              y: -3,
-              backgroundColor: "var(--secondary)",
-            }}
-            className="mt-auto py-3 bg-tertiary rounded-lg w-full cursor-pointer"
-            onClick={() =>
-              setNewTask((prevTask) => {
-                return { ...prevTask, dueTime: "18:00" };
-              })
-            }
+            className="mt-auto py-3 bg-tertiary hover:bg-secondary rounded-lg w-full cursor-pointer"
+            onClick={() => update({ dueTime: "18:00" })}
           >
             End of Day
-          </motion.button>
+          </button>
         </div>
       </div>
     </div>

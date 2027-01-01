@@ -1,10 +1,10 @@
 services:
   app:
-    image: ghcr.io/kretostan/task-manager:${IMAGE_SHA?:IMAGE_SHA is required}
+    image: ghcr.io/kretostan/task-manager:${IMAGE_SHA?IMAGE_SHA is required}
     ports:
       - "8080:3000"
     env_file:
-      - ../.env
+      - ../.env.production
     healthcheck:
       test:
         - CMD-SHELL

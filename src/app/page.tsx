@@ -1,17 +1,26 @@
 import Cta from "@/components/Home/Cta";
 import Features from "@/components/Home/Features";
-import Footer from "@/components/Home/Footer";
 import Hero from "@/components/Home/Hero";
-import Stats from "@/components/Home/Stats";
+import AuthNavigation from "@/components/Navigation/AuthNavigation";
+import Navigation from "@/components/Navigation/Navigation";
+import UserNavigation from "@/components/Navigation/UserNavigation";
+import { getSession } from "@/lib/require-session";
 
-const HomePage = () => {
+const HomePage = async () => {
+  const session = await getSession();
+
   return (
     <>
-      <Hero />
+      <Navigation>
+        {!session?.user ? (
+          <AuthNavigation />
+        ) : (
+          <UserNavigation user={session.user} />
+        )}
+      </Navigation>
+      <Hero firstName={session?.user.name.split(/\s+/)[0]} />
       <Features />
-      <Stats />
-      <Cta />
-      <Footer />
+      {!session && <Cta />}
     </>
   );
 };

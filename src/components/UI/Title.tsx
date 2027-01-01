@@ -2,11 +2,9 @@ interface TitleProps {
   className?: string;
 }
 
-const Title = ({ className }: TitleProps) => {
+const Title = ({ className = "text-3xl" }: TitleProps) => {
   return (
-    <h1 className={`logo-gradient text-3xl font-bold ${className}`}>
-      TaskManager
-    </h1>
+    <span className={`logo-gradient font-bold ${className}`}>TaskManager</span>
   );
 };
 

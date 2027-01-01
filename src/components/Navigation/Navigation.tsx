@@ -1,30 +1,22 @@
 import Image from "next/image";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import Link from "next/link";
+import type { ReactNode } from "react";
 import Title from "../UI/Title";
-import AuthNavigation from "./AuthNavigation";
-import UserNavigation from "./UserNavigation";
 
-const Navigation = async () => {
-  const session = await getServerSession(authOptions);
-
+const Navigation = ({ children }: { children: ReactNode }) => {
   return (
-    <nav className="fixed top-0 flex justify-center items-center px-5 sm:px-10 py-5 h-[90px] w-screen border-b-1 border-primary/10 z-1000 backdrop-blur-lg bg-background">
+    <nav className="fixed inset-x-0 top-0 flex justify-center items-center px-4 sm:px-10 py-5 h-[90px] border-b-1 border-primary/10 z-1000 backdrop-blur-lg bg-background">
       <div className="flex justify-between max-w-[1200px] w-full">
-        <div className="flex justify-center items-center gap-2">
+        <Link href="/" className="flex justify-center items-center gap-2">
           <Image
             src="/logo.png"
             alt="Task Manager logo"
             height={42}
             width={42}
           />
-          <Title className="hidden sm:block" />
-        </div>
-        {!session?.user ? (
-          <AuthNavigation />
-        ) : (
-          <UserNavigation session={session} />
-        )}
+          <Title className="hidden text-3xl sm:block" />
+        </Link>
+        {children}
       </div>
     </nav>
   );

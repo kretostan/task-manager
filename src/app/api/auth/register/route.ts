@@ -1,51 +1,34 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { connectDB } from "@/lib/database";
-import { User } from "@/models/user";
-import type { RegisterRequestBody } from "@/types/backend";
+import { registerSchema } from "@/dto/auth";
+import { registerUser } from "@/lib/auth/registration";
+import { tooManyRequests } from "@/lib/rate-limit";
 
-export const POST = async (req: NextRequest) => {
+export async function POST(request: NextRequest) {
+  const result = registerSchema.safeParse(
+    await request.json().catch(() => null),
+  );
+  if (!result.success) {
+    return NextResponse.json(
+      { error: "Invalid registration data" },
+      { status: 400 },
+    );
+  }
+  const { name, email } = result.data;
   try {
-    const {
-      name,
-      email,
-      password,
-      confirmPassword,
-      agreeTerms,
-    }: RegisterRequestBody = await req.json();
-    await connectDB();
-
-    const isUser = await User.findOne({ email: email });
-    if (isUser) {
+    const outcome = await registerUser({ name, email });
+    if (outcome === "limited") return tooManyRequests();
+    if (outcome === "email-in-use") {
       return NextResponse.json(
-        { success: false, error: "User with this email already exists" },
-        { status: 400 },
-      );
-    } else if (password !== confirmPassword) {
-      return NextResponse.json(
-        { success: false, error: "Passwords do not match" },
-        { status: 400 },
-      );
-    } else if (!agreeTerms || !email) {
-      return NextResponse.json(
-        { success: false, error: "Some fields are missing" },
+        { error: "Account with this email already exists" },
         { status: 400 },
       );
     }
-
-    await new User({
-      name,
-      email,
-      password,
-      provider: "local",
-      tasks: [],
-      stats: { total: 0, completed: 0, inProgress: 0, rate: 0 },
-    }).save();
     return NextResponse.json({ success: true }, { status: 201 });
-  } catch (error) {
-    console.log("Error while registering user: ", error);
+  } catch {
+    console.error("Error while registering user");
     return NextResponse.json(
       { error: "Error while registering user" },
       { status: 500 },
     );
   }
-};
+}

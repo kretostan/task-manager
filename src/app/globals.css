@@ -26,7 +26,6 @@ body {
   background-color: var(--background);
   color: #fff;
   line-height: 1.6;
-  width: 100vw;
 }
 
 @theme inline {
@@ -68,22 +67,12 @@ body {
   background: linear-gradient(
     to bottom right,
     var(--primary) 0%,
-    var(--secondary) 33%,
-    var(--tertiary) 66%
+    #a790ff 50%,
+    #829aff 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-}
-
-.top-gradient {
-  border-image: linear-gradient(
-      to bottom right,
-      var(--primary) 0%,
-      var(--secondary) 33%,
-      var(--tertiary) 66%
-    )
-    1;
 }
 
 .gradient-auth::before {
@@ -211,21 +200,6 @@ body {
   left: 100%;
 }
 
-/* Hero */
-.hero-card {
-  background: linear-gradient(135deg, var(--neutral), #1e1e1ecc);
-}
-
-.hero-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 3px;
-  width: 100%;
-  background-color: var(--primary);
-}
-
 /* Features */
 .feature-card::before {
   content: "";
@@ -244,31 +218,6 @@ body {
 }
 
 /* Auth */
-.separator::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 0;
-  height: 1px;
-  width: 100%;
-  background-color: var(--text);
-  opacity: 0.3;
-  transform: translateY(50%);
-  z-index: 20;
-}
-
-.show-pass {
-  position: absolute;
-  top: 50%;
-  right: 0.75rem;
-  transform: translateY(5%);
-  cursor: pointer;
-}
-
-.show-pass:hover::before {
-  opacity: 1;
-}
-
 input:-webkit-autofill {
   -webkit-box-shadow: 0 0 0 100px var(--secondary) inset;
   -webkit-text-fill-color: var(--text);
@@ -297,26 +246,32 @@ input[type="checkbox"]:checked::before {
   left: 3px;
 }
 
-progress[value]::-moz-progress-bar {
-  background-image:
-    -moz-linear-gradient(
-      135deg,
-      transparent 33%,
-      rgba(0, 0, 0, 0.1) 33%,
-      rgba(0, 0, 0, 0.1) 66%,
-      transparent 66%
-    ),
-    -moz-linear-gradient(top, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.25)),
-    -moz-linear-gradient(
-      left,
-      var(--primary),
-      var(--secondary),
-      var(--tertiary)
-    );
+@keyframes countdown {
+  to {
+    transform: scaleX(0);
+  }
+}
 
-  border-radius: 2px;
-  background-size:
-    35px 20px,
-    100% 100%,
-    100% 100%;
+.undo-countdown {
+  animation: countdown linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  .bg-orb,
+  .shimmer-text,
+  .gradient-auth::before,
+  .feature-card::before,
+  input[type="checkbox"] {
+    animation: none;
+    transition: none;
+    scroll-behavior: auto;
+  }
+
+  .undo-countdown,
+  .shine::before {
+    display: none;
+  }
 }

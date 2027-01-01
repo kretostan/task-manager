@@ -1,0 +1,39 @@
+### Create task (sign in with auth.http first)
+POST {{host}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Zrobić zakupy",
+  "description": "Kupić mleko, chleb i kawę",
+  "priority": "Medium",
+  "dueDate": "2026-12-15",
+  "dueTime": "18:00"
+}
+
+> {%
+  client.global.set("taskId", response.body.id);
+%}
+
+### Update task
+PATCH {{host}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{
+  "title": "Przygotować raport",
+  "description": "Zebrać dane i przygotować raport tygodniowy",
+  "priority": "High",
+  "dueDate": "2026-12-10",
+  "dueTime": "14:30"
+}
+
+### Complete task
+POST {{host}}/tasks/{{taskId}}/complete
+
+### Reopen task
+DELETE {{host}}/tasks/{{taskId}}/complete
+
+### Delete task
+DELETE {{host}}/tasks/{{taskId}}
+
+### Undo within 10 seconds
+POST {{host}}/tasks/{{taskId}}/restore

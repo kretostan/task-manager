@@ -1,20 +1,20 @@
 import mongoose from "mongoose";
+import { serverConfig } from "./env";
 
-const MONGO_URI = process.env.MONGO_URI as string;
-
-export const connectDB = async () => {
-  if (mongoose.connection.readyState >= 1) return;
-
-  try {
-    await mongoose.connect(MONGO_URI, {
-      dbName:
-        process.env.NODE_ENV === "production"
-          ? "task-manager"
-          : "task-manager-dev",
-    });
-    console.log("Connected to database successfully.");
-  } catch (error) {
-    console.error("Database connection error: ", error);
-    throw new Error("Database connection failed");
-  }
+// Share the initial connection across route bundles and development reloads.
+const db = globalThis as typeof globalThis & {
+  taskManagerConnection?: Promise<typeof mongoose>;
 };
+
+export function connectDB() {
+  // After first connection the driver recovers from outages on its own.
+  db.taskManagerConnection ??= mongoose
+    .connect(serverConfig().MONGO_URI, {
+      serverSelectionTimeoutMS: 5000,
+    })
+    .catch((error) => {
+      db.taskManagerConnection = undefined;
+      throw error;
+    });
+  return db.taskManagerConnection;
+}

@@ -1,38 +1,81 @@
 import bcrypt from "bcryptjs";
-import { type Document, model, models, Schema } from "mongoose";
-import type { IUser } from "@/types/common";
+import { type Model, model, models, Schema } from "mongoose";
+import type { UserMethods, UserRecord } from "@/types/backend";
 
-const userSchema = new Schema<IUser & Document>({
-  provider: { type: String, required: true, default: "local" },
-  providerId: String,
+type UserModel = Model<UserRecord, object, UserMethods>;
+
+const userSchema = new Schema<UserRecord, UserModel, UserMethods>({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
-  password: String,
-  tasks: [
-    {
-      type: Schema.Types.ObjectId,
-      ref: "Task",
-    },
-  ],
-  stats: {
-    total: { type: Number, required: true, default: 0 },
-    completed: { type: Number, required: true, default: 0 },
-    inProgress: { type: Number, required: true, default: 0 },
-    rate: { type: Number, required: true, default: 0 },
+  password: { type: String, select: false },
+  emailVerifiedAt: { type: Date, default: null },
+  termsAcceptedAt: Date,
+  activationDeadline: Date,
+  verificationTokenHash: String,
+  verificationTokenExpiresAt: Date,
+  sessionVersion: { type: Number, default: 0 },
+  resetTokenHash: String,
+  resetTokenExpiresAt: Date,
+  deleting: Boolean,
+  accountChange: {
+    type: new Schema(
+      {
+        action: {
+          type: String,
+          required: true,
+          enum: ["email", "verifyEmail", "delete", "disconnect"],
+        },
+        hash: { type: String, required: true },
+        expiresAt: { type: Date, required: true },
+        email: String,
+        provider: String,
+      },
+      { _id: false },
+    ),
+  },
+  oauthAccounts: {
+    type: [
+      {
+        _id: false,
+        provider: { type: String, required: true },
+        providerAccountId: { type: String, required: true },
+      },
+    ],
+    default: [],
   },
 });
 
-userSchema.pre<IUser & Document>("save", async function (next) {
-  if (!this.isModified("password")) return next();
-  if (!this.password) return next();
+userSchema.index(
+  { deleting: 1 },
+  { partialFilterExpression: { deleting: true } },
+);
+userSchema.index({ verificationTokenHash: 1 }, { sparse: true });
+userSchema.index({ resetTokenHash: 1 }, { sparse: true });
+userSchema.index(
+  { activationDeadline: 1 },
+  { expireAfterSeconds: 0, partialFilterExpression: { emailVerifiedAt: null } },
+);
 
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-  next();
-});
+userSchema.index(
+  { "oauthAccounts.provider": 1, "oauthAccounts.providerAccountId": 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      "oauthAccounts.provider": { $exists: true },
+      "oauthAccounts.providerAccountId": { $exists: true },
+    },
+  },
+);
+
+export function hashPassword(password: string) {
+  return bcrypt.hash(password, 10);
+}
 
 userSchema.methods.comparePassword = async function (password: string) {
-  return await bcrypt.compare(password, this.password);
+  if (!this.password) return false;
+  return bcrypt.compare(password, this.password);
 };
 
-export const User = models.User || model<IUser & Document>("User", userSchema);
+export const User =
+  (models.User as UserModel) ||
+  model<UserRecord, UserModel>("User", userSchema);
